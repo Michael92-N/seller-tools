@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e5c52">
+<title>حاسبة ربح الدفع عند الاستلام</title>
+<style>
+  :root{
+    --bg:#f3f1ec; --card:#ffffff; --ink:#191817; --muted:#6f6a63; --faint:#a9a29a;
+    --line:#e7e2d9; --field:#faf8f4; --accent:#0e5c52; --good:#127a4a; --bad:#b3261e; --warn:#8a5a00;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:system-ui,"Noto Sans Arabic","SF Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+    font-size:16px; line-height:1.55;
+    padding-bottom:calc(96px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:480px; margin:0 auto; padding:14px 14px 6px}
+  header{padding:6px 4px 14px}
+  h1{font-size:21px; line-height:1.35; margin:0 0 6px; font-weight:700}
+  .sub{margin:0; color:var(--muted); font-size:13.5px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; margin-bottom:12px; overflow:hidden}
+  .grp{padding:12px 16px 2px; font-size:11.5px; font-weight:700; color:var(--faint); letter-spacing:.4px}
+  .field{display:block; padding:9px 16px 11px}
+  .field + .field{border-top:1px solid var(--line)}
+  .lab{display:block; font-size:13.5px; font-weight:600; color:#3b3733}
+  .lab em{font-style:normal; font-weight:400; color:var(--muted); font-size:12.5px}
+  .hint{display:block; font-size:11.5px; color:var(--faint); margin-top:3px}
+  .inbox{
+    display:flex; align-items:center; gap:8px; margin-top:6px;
+    background:var(--field); border:1px solid var(--line); border-radius:12px; padding:6px 12px;
+    min-height:52px;
+  }
+  .inbox:focus-within{border-color:var(--accent); box-shadow:0 0 0 3px rgba(14,92,82,.12)}
+  input{
+    border:0; background:transparent; font:inherit; font-size:20px; font-weight:600;
+    width:100%; padding:4px 0; outline:none; color:var(--ink);
+    font-variant-numeric:tabular-nums; direction:ltr; text-align:right; min-width:0;
+  }
+  input::placeholder{color:#c9c3b9; font-weight:400; font-size:17px}
+  .unit{flex:0 0 auto; color:var(--muted); font-size:13px; font-weight:600}
+  .chips{display:grid; grid-template-columns:repeat(5,1fr); gap:6px; padding:0 16px 14px}
+  .chip{
+    font:inherit; font-size:13px; font-weight:600; color:#3b3733;
+    background:var(--field); border:1px solid var(--line); border-radius:999px;
+    padding:8px 4px; min-height:40px; cursor:pointer; text-align:center;
+  }
+  .chip:active{background:#efece5}
+  .chip[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#fff}
+
+  /* results */
+  .hero{padding:18px 16px 14px; border-bottom:1px solid var(--line)}
+  .hero-lab{font-size:12.5px; font-weight:700; color:var(--muted); letter-spacing:.2px}
+  .hero-num{display:flex; align-items:baseline; gap:6px; margin-top:2px}
+  #perDelivered{font-size:36px; font-weight:800; line-height:1.15; letter-spacing:-.5px; font-variant-numeric:tabular-nums}
+  .cur{font-size:14px; font-weight:700; color:var(--muted)}
+  .hero-sub{margin-top:4px; font-size:13px; color:var(--muted)}
+  .pos{color:var(--good)} .neg{color:var(--bad)} .zero{color:var(--ink)}
+  .rows{padding:4px 0}
+  .row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 16px; font-size:13.5px}
+  .row + .row{border-top:1px solid #f2efe9}
+  .row span{color:#4a453f; flex:1 1 auto}
+  .row b{font-weight:700; white-space:nowrap}
+  .row.sub span{color:var(--muted); font-size:12.5px}
+  .row.sub b{font-weight:600; color:#4a453f; font-size:13px}
+  .notes{padding:0 16px}
+  .note{
+    display:flex; gap:8px; font-size:12.5px; line-height:1.5;
+    border-radius:10px; padding:9px 11px; margin:8px 0;
+  }
+  .note.bad{background:#fdeceb; color:#7d1a15}
+  .note.warn{background:#fdf3e2; color:#6d4a00}
+  .note.info{background:#eef3f2; color:#0b4a42}
+  .actions{display:flex; gap:8px; padding:12px 16px 14px}
+  .btn{
+    font:inherit; font-size:13.5px; font-weight:700; border-radius:12px; padding:12px 14px;
+    min-height:46px; cursor:pointer; flex:1 1 auto; border:1px solid var(--line);
+    background:var(--field); color:#3b3733;
+  }
+  .btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  .btn.ghost{flex:0 0 auto; padding:12px 16px}
+  .btn:active{opacity:.85}
+  footer{padding:4px 8px 18px; color:var(--faint); font-size:12px; line-height:1.65}
+  footer b{color:var(--muted); font-weight:700}
+  footer p{margin:0 0 6px}
+
+  .bar{
+    position:fixed; left:0; right:0; bottom:0; z-index:9;
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    background:rgba(255,255,255,.94); backdrop-filter:blur(10px);
+    border-top:1px solid var(--line);
+  }
+  .bar-in{max-width:480px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px}
+  .num{font-variant-numeric:tabular-nums; unicode-bidi:isolate}
+  .bar-l{display:flex; flex-direction:column; min-width:0}
+  .bl{font-size:11px; font-weight:700; color:var(--muted)}
+  .bn{font-size:19px; font-weight:800; text-align:right}
+  .bar-r{font-size:12.5px; font-weight:700; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>حاسبة ربح الدفع عند الاستلام</h1>
+    <p class="sub">الأوردر الواصل بيكسبك كام، والمرتجع بياكل من المكسب كام.</p>
+  </header>
+
+  <section class="card" aria-label="بيانات الحساب">
+    <div class="grp">الأوردر</div>
+    <label class="field">
+      <span class="lab">سعر البيع <em>— اللي العميل بيدفعه</em></span>
+      <span class="inbox"><input id="price" inputmode="decimal" autocomplete="off" placeholder="450" aria-label="سعر البيع"><span class="unit">ج.م</span></span>
+    </label>
+    <label class="field">
+      <span class="lab">تكلفة المنتج <em>— اللي دفعته انت</em></span>
+      <span class="inbox"><input id="cost" inputmode="decimal" autocomplete="off" placeholder="150" aria-label="تكلفة المنتج"><span class="unit">ج.م</span></span>
+    </label>
+    <label class="field">
+      <span class="lab">عمولة المنصة</span>
+      <span class="inbox"><input id="comm" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="عمولة المنصة بالنسبة المئوية"><span class="unit">%</span></span>
+      <span class="hint">النسبة اللي منصتك بتاخدها من سعر البيع. مفيش نسبة افتراضية — انت اللي بتكتبها.</span>
+    </label>
+
+    <div class="grp">الشحن</div>
+    <label class="field">
+      <span class="lab">الشحن اللي بتدفعه انت <em>— لكل أوردر</em></span>
+      <span class="inbox"><input id="ship" inputmode="decimal" autocomplete="off" placeholder="55" aria-label="الشحن لكل أوردر"><span class="unit">ج.م</span></span>
+    </label>
+    <label class="field">
+      <span class="lab">تكلفة الشحنة المرتجعة</span>
+      <span class="inbox"><input id="rc" inputmode="decimal" autocomplete="off" placeholder="30" aria-label="تكلفة الشحنة المرتجعة"><span class="unit">ج.م</span></span>
+      <span class="hint">شحن الرجوع + تغليف جديد، غير الشحن اللي دفعته رايح.</span>
+    </label>
+
+    <div class="grp">المرتجعات</div>
+    <label class="field">
+      <span class="lab">نسبة المرتجعات المتوقعة</span>
+      <span class="inbox"><input id="rr" inputmode="decimal" autocomplete="off" placeholder="25" aria-label="نسبة المرتجعات"><span class="unit">%</span></span>
+    </label>
+    <div class="chips" role="group" aria-label="نسب مرتجعات سريعة">
+      <button class="chip" type="button" data-rr="0">0%</button>
+      <button class="chip" type="button" data-rr="10">10%</button>
+      <button class="chip" type="button" data-rr="20">20%</button>
+      <button class="chip" type="button" data-rr="30">30%</button>
+      <button class="chip" type="button" data-rr="40">40%</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="النتيجة" id="resultCard">
+    <div class="hero">
+      <div class="hero-lab">صافي ربح الأوردر الواصل</div>
+      <div class="hero-num"><span id="perDelivered" class="zero">—</span><span class="cur">ج.م</span></div>
+      <div class="hero-sub" id="marginTxt">لسه مفيش أرقام.</div>
+    </div>
+    <div class="rows">
+      <div class="row"><span>صافي الربح لكل 100 أوردر بعد المرتجعات</span><b id="per100">—</b></div>
+      <div class="row"><span>الهامش بعد المرتجعات</span><b id="marginNet">—</b></div>
+      <div class="row"><span>أقل سعر بيع من غير خسارة (التعادل)</span><b id="be">—</b></div>
+      <div class="row sub"><span>أوردرات واصلة من كل 100</span><b id="delivN">—</b></div>
+      <div class="row sub"><span>ربح الأوردرات الواصلة</span><b id="delivProfit">—</b></div>
+      <div class="row sub"><span>اللي بتخسره في المرتجعات (شحن رايح وجاي)</span><b id="retLoss">—</b></div>
+    </div>
+    <div class="notes" id="notes"></div>
+    <div class="actions">
+      <button class="btn primary" type="button" id="copy">انسخ النتيجة</button>
+      <button class="btn ghost" type="button" id="reset">امسح</button>
+    </div>
+  </section>
+
+  <footer>
+    <p><b>طريقة الحساب:</b> سعر البيع ناقص العمولة وتكلفة المنتج والشحن = ربح الأوردر الواصل. الأوردر المرتجع مبيجيبش فلوس، وبيتخصم منه الشحن اللي دفعته رايح + تكلفة الرجوع.</p>
+    <p><b>الافتراضات:</b> البضاعة المرتجعة ترجع سليمة وتتباع تاني، والعمولة على سعر البيع بس. لو في تلف أو مصاريف تغليف، زوّدها في تكلفة الشحنة المرتجعة.</p>
+  </footer>
+</div>
+
+<div class="bar">
+  <div class="bar-in">
+    <div class="bar-l">
+      <span class="bl">صافي ربح الأوردر الواصل</span>
+      <span class="bn" id="barNum">—</span>
+    </div>
+    <div class="bar-r" id="barMargin">—</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "cod-calc-v1";
+  var IDS = ["price","cost","comm","ship","rc","rr"];
+
+  function $(id){ return document.getElementById(id); }
+
+  function rawVal(id){ return ($(id).value || "").replace(/[٠-٩]/g, function(d){ return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); }).replace(/[,٫]/g,".").trim(); }
+  function num(id){ var v = parseFloat(rawVal(id)); return isFinite(v) ? v : 0; }
+  function filled(id){ return rawVal(id) !== ""; }
+
+  function money(n){
+    var r = Math.round(n*100)/100;
+    return r.toLocaleString("en-US",{minimumFractionDigits:2, maximumFractionDigits:2});
+  }
+  function money0(n){
+    var r = Math.round(n);
+    return r.toLocaleString("en-US",{maximumFractionDigits:0});
+  }
+  function nspan(t){ return '<span class="num" dir="ltr">' + t + '</span>'; }
+  function pct(n){ return (Math.round(n*10)/10).toLocaleString("en-US",{maximumFractionDigits:1}); }
+  function cls(n){ return n > 0.004 ? "pos" : (n < -0.004 ? "neg" : "zero"); }
+
+  function calc(){
+    var price = num("price"), cost = num("cost"), comm = num("comm")/100,
+        ship = num("ship"), rc = num("rc"), rrRaw = num("rr");
+    var rr = Math.min(Math.max(rrRaw,0),100)/100;
+
+    var commAmt = price * comm;
+    var perDelivered = price - commAmt - cost - ship;
+    var delivered = 1 - rr;
+    var delivProfit = delivered * 100 * perDelivered;
+    var retLoss = rr * 100 * (ship + rc);
+    var per100 = delivProfit - retLoss;
+    var margin = price > 0 ? (perDelivered / price) * 100 : null;
+    var marginNet = (price > 0 && delivered > 0) ? (per100 / (delivered*100*price)) * 100 : null;
+    var be = (rr >= 1 || comm >= 1) ? null : (cost + (ship + rr*rc)/(1-rr)) / (1 - comm);
+
+    return {price:price, cost:cost, comm:comm, ship:ship, rc:rc, rr:rr, rrRaw:rrRaw,
+            commAmt:commAmt, perDelivered:perDelivered, delivProfit:delivProfit,
+            retLoss:retLoss, per100:per100, margin:margin, marginNet:marginNet, be:be};
+  }
+
+  function note(kind, text){
+    var d = document.createElement("div");
+    d.className = "note " + kind;
+    d.textContent = text;
+    return d;
+  }
+
+  function render(){
+    var r = calc();
+    var started = filled("price") || filled("cost");
+
+    // hero
+    var pd = $("perDelivered");
+    pd.className = started ? cls(r.perDelivered) : "zero";
+    pd.innerHTML = started ? nspan(money(r.perDelivered)) : "—";
+    var bn = $("barNum");
+    bn.className = "bn " + (started ? cls(r.perDelivered) : "zero");
+    bn.innerHTML = started ? nspan(money(r.perDelivered)) + " ج.م" : "—";
+
+    if (!started){
+      $("marginTxt").textContent = "لسه مفيش أرقام. ابدأ بسعر البيع وتكلفة المنتج.";
+      $("barMargin").textContent = "—";
+    } else if (r.margin === null){
+      $("marginTxt").textContent = "سعر البيع صفر — اكتب سعر بيع أكبر من صفر.";
+      $("barMargin").textContent = "—";
+    } else {
+      $("marginTxt").innerHTML = "الهامش " + nspan(pct(r.margin) + "%") + " من سعر البيع.";
+      $("barMargin").innerHTML = "الهامش " + nspan(pct(r.margin) + "%");
+    }
+
+    // rows
+    var per100El = $("per100"), beEl = $("be");
+    if (started){
+      per100El.innerHTML = nspan(money(r.per100)) + " ج.م";
+      per100El.className = cls(r.per100);
+      per100El.style.color = r.per100 < -0.004 ? "var(--bad)" : (r.per100 > 0.004 ? "var(--good)" : "");
+      beEl.innerHTML = r.be === null ? "—" : nspan(money(r.be)) + " ج.م";
+      var mn = $("marginNet");
+      mn.innerHTML = r.marginNet === null ? "—" : nspan(pct(r.marginNet) + "%");
+      mn.style.color = (r.marginNet !== null && r.marginNet < -0.004) ? "var(--bad)" : "";
+      $("delivN").innerHTML = nspan(money0((1-r.rr)*100)) + " أوردر";
+      $("delivProfit").innerHTML = nspan(money(r.delivProfit)) + " ج.م";
+      $("retLoss").innerHTML = nspan((r.retLoss > 0.004 ? "-" : "") + money(r.retLoss)) + " ج.م";
+      $("retLoss").style.color = r.retLoss > 0.004 ? "var(--bad)" : "";
+    } else {
+      per100El.textContent = "—"; per100El.className = ""; per100El.style.color = "";
+      beEl.textContent = "—"; $("marginNet").textContent = "—"; $("marginNet").style.color = "";
+      $("delivN").textContent = "—"; $("delivProfit").textContent = "—"; $("retLoss").textContent = "—";
+    }
+
+    // notes
+    var box = $("notes");
+    box.textContent = "";
+    if (started){
+      if (r.perDelivered < -0.004){
+        box.appendChild(note("bad","الأوردر الواصل نفسه خسارة: السعر أقل من التكلفة + الشحن + العمولة."));
+      } else if (r.per100 < -0.004){
+        box.appendChild(note("bad","الواصل بيكسب، لكن المرتجعات بتقلب الـ100 أوردر لخسارة. راجع السعر أو نسبة المرتجعات."));
+      } else if (r.marginNet !== null && r.marginNet < 15){
+        box.appendChild(note("warn","الهامش بعد المرتجعات أقل من 15% — مرتجع زيادة واحدة بتمسح مكسب كذا أوردر."));
+      }
+      if (r.rr >= 1){
+        box.appendChild(note("warn","نسبة المرتجعات 100% — مفيش أوردر واصل، فمفيش سعر تعادل."));
+      }
+    }
+    if (!filled("comm")){
+      box.appendChild(note("info","العمولة محسوبة صفر لأنك مكتبتهاش. لو منصتك بتاخد نسبة، اكتبها عشان الرقم يبقى حقيقي."));
+    }
+
+    // chips pressed state
+    Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(c){
+      c.setAttribute("aria-pressed", String(parseFloat(c.getAttribute("data-rr")) === r.rrRaw && filled("rr")));
+    });
+
+    save();
+    return r;
+  }
+
+  function save(){
+    try{
+      var o = {};
+      IDS.forEach(function(id){ o[id] = $(id).value; });
+      localStorage.setItem(KEY, JSON.stringify(o));
+    }catch(e){}
+  }
+  function load(){
+    var o = null;
+    try{ o = JSON.parse(localStorage.getItem(KEY) || "null"); }catch(e){}
+    if (o) IDS.forEach(function(id){ if (typeof o[id] === "string") $(id).value = o[id]; });
+    // URL prefill wins over saved values
+    var p = new URLSearchParams(location.search);
+    var map = {price:"price", cost:"cost", comm:"comm", ship:"ship", rc:"rc", rr:"rr"};
+    Object.keys(map).forEach(function(k){
+      if (p.has(k) && p.get(k) !== "") $(k).value = p.get(k);
+    });
+  }
+
+  IDS.forEach(function(id){
+    $(id).addEventListener("input", render);
+    $(id).addEventListener("change", render);
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(c){
+    c.addEventListener("click", function(){
+      $("rr").value = c.getAttribute("data-rr");
+      render();
+    });
+  });
+
+  $("reset").addEventListener("click", function(){
+    IDS.forEach(function(id){ $(id).value = ""; });
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    render();
+    $("price").focus();
+  });
+
+  $("copy").addEventListener("click", function(){
+    var r = calc(), btn = $("copy");
+    var lines = [
+      "حاسبة الدفع عند الاستلام",
+      "سعر البيع: " + money(num("price")) + " ج.م",
+      "تكلفة المنتج: " + money(num("cost")) + " ج.م",
+      "عمولة المنصة: " + pct(num("comm")) + "%",
+      "الشحن: " + money(num("ship")) + " ج.م",
+      "نسبة المرتجعات: " + pct(r.rrRaw) + "% (تكلفة المرتجع " + money(num("rc")) + " ج.م)",
+      "—",
+      "صافي ربح الأوردر الواصل: " + money(r.perDelivered) + " ج.م",
+      "الهامش على الواصل: " + (r.margin === null ? "—" : pct(r.margin) + "%"),
+      "الهامش بعد المرتجعات: " + (r.marginNet === null ? "—" : pct(r.marginNet) + "%"),
+      "صافي الربح لكل 100 أوردر: " + money(r.per100) + " ج.م",
+      "أقل سعر تعادل: " + (r.be === null ? "—" : money(r.be) + " ج.م")
+    ].join("\n");
+    function done(){ btn.textContent = "اتنسخت ✓"; setTimeout(function(){ btn.textContent = "انسخ النتيجة"; }, 1600); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(lines).then(done, fallback);
+    } else { fallback(); }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = lines; ta.setAttribute("readonly","");
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); done(); }catch(e){ btn.textContent = "مش قادر ينسخ"; }
+      document.body.removeChild(ta);
+    }
+  });
+
+  load();
+  render();
+  window.__calc = calc; // for verification
+})();
+</script>
+</body>
+</html>
