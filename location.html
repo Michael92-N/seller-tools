@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e5c52">
+<title>لينك مكان العميل</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root{
+    --bg:#f3f1ec; --card:#ffffff; --ink:#191817; --muted:#6f6a63; --faint:#a9a29a;
+    --line:#e7e2d9; --field:#faf8f4; --accent:#0e5c52; --good:#127a4a; --bad:#b3261e; --warn:#8a5a00;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:system-ui,"Noto Sans Arabic","SF Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+    font-size:16px; line-height:1.55;
+    padding-bottom:calc(104px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:480px; margin:0 auto; padding:14px 14px 6px}
+  header{padding:6px 4px 12px}
+  h1{font-size:21px; line-height:1.35; margin:0 0 6px; font-weight:700}
+  .sub{margin:0; color:var(--muted); font-size:13.5px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; margin-bottom:12px; overflow:hidden}
+  .grp{padding:12px 16px 2px; font-size:11.5px; font-weight:700; color:var(--faint); letter-spacing:.4px}
+  .field{display:block; padding:9px 16px 11px}
+  .field + .field{border-top:1px solid var(--line)}
+  .lab{display:block; font-size:13.5px; font-weight:600; color:#3b3733}
+  .lab em{font-style:normal; font-weight:400; color:var(--muted); font-size:12.5px}
+  .hint{display:block; font-size:11.5px; color:var(--faint); margin-top:3px}
+  .inbox{
+    display:flex; align-items:center; gap:8px; margin-top:6px;
+    background:var(--field); border:1px solid var(--line); border-radius:12px; padding:6px 12px;
+    min-height:50px;
+  }
+  .inbox:focus-within{border-color:var(--accent); box-shadow:0 0 0 3px rgba(14,92,82,.12)}
+  input,textarea{
+    border:0; background:transparent; font:inherit; font-size:16px; font-weight:600;
+    width:100%; padding:4px 0; outline:none; color:var(--ink); min-width:0;
+  }
+  textarea{resize:none; height:54px; line-height:1.5; font-weight:500}
+  input::placeholder,textarea::placeholder{color:#c9c3b9; font-weight:400}
+  .two{display:grid; grid-template-columns:1fr 1fr; border-top:1px solid var(--line)}
+  .two .field{padding:9px 14px 11px}
+  .two .field + .field{border-top:0; border-inline-start:1px solid var(--line)}
+
+  .locbtn{
+    display:flex; align-items:center; justify-content:center; gap:7px;
+    width:calc(100% - 32px); margin:10px 16px 12px;
+    font:inherit; font-size:14px; font-weight:700; color:var(--accent);
+    background:#eef3f2; border:1px solid #d8e4e1; border-radius:12px;
+    padding:11px 12px; min-height:46px; cursor:pointer;
+  }
+  .locbtn:active{background:#e2ecea}
+  .locbtn:disabled{opacity:.6}
+
+  #map{height:330px; width:100%; background:#e9e6df; border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
+  #map .leaflet-control-attribution{font-size:10px}
+  .maphint{padding:10px 16px 12px; font-size:12px; color:var(--warn); line-height:1.55; background:#fdf7ea}
+  .maphint b{color:#6d4a00}
+  .pinwrap{background:none; border:0}
+  .pin{display:block; filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+  .crosshair{
+    position:absolute; inset:0; margin:auto; width:22px; height:22px; pointer-events:none;
+    background:radial-gradient(circle, rgba(14,92,82,.85) 0 2px, rgba(14,92,82,0) 3px);
+    border-radius:50%; box-shadow:0 0 0 1px rgba(14,92,82,.25) inset;
+  }
+
+  .note{display:flex; gap:8px; font-size:12.5px; line-height:1.55; border-radius:10px; padding:9px 11px; margin:0 16px 12px}
+  .note.info{background:#eef3f2; color:#0b4a42}
+  .note.warn{background:#fdf3e2; color:#6d4a00}
+  .note.bad{background:#fdeceb; color:#7d1a15}
+
+  .addrbig{padding:14px 16px 6px}
+  .addrbig .t{font-size:11.5px; font-weight:700; color:var(--faint); letter-spacing:.3px}
+  .addrbig .v{font-size:19px; font-weight:700; line-height:1.45; margin-top:2px; word-break:break-word}
+  .addrbig .who{font-size:13px; color:var(--muted); margin-top:4px}
+  .nav{display:grid; gap:8px; padding:6px 16px 14px}
+  .btn{
+    font:inherit; font-size:15px; font-weight:700; border-radius:12px; padding:13px 14px;
+    min-height:50px; cursor:pointer; border:1px solid var(--line);
+    background:var(--field); color:#3b3733; display:flex; align-items:center; justify-content:center; gap:8px;
+    text-decoration:none;
+  }
+  .btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  .btn.ghost{background:#fff}
+  .btn:active{opacity:.85}
+  .btnrow{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .small{display:flex; gap:8px; padding:0 16px 14px}
+  .small .btn{font-size:13px; min-height:44px; font-weight:600; color:var(--muted)}
+  .linkbox{padding:0 16px 12px}
+  .linkbox .inbox{background:#f2f5f4; border-color:#dbe6e3}
+  .linkbox input{direction:ltr; text-align:left; font-size:12.5px; font-weight:500; color:#3b3733}
+  .ok{display:flex; align-items:center; gap:8px; padding:12px 16px 4px; font-size:13.5px; font-weight:700; color:var(--good)}
+  footer{padding:4px 8px 18px; color:var(--faint); font-size:12px; line-height:1.65}
+  footer b{color:var(--muted); font-weight:700}
+  footer p{margin:0 0 6px}
+
+  .bar{
+    position:fixed; left:0; right:0; bottom:0; z-index:9;
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    background:rgba(255,255,255,.94); backdrop-filter:blur(10px);
+    border-top:1px solid var(--line);
+  }
+  .bar-in{max-width:480px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px}
+  .bar-l{display:flex; flex-direction:column; min-width:0}
+  .bl{font-size:11px; font-weight:700; color:var(--muted)}
+  .bn{font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .bar .go{
+    font:inherit; font-size:15px; font-weight:800; border-radius:12px; padding:13px 18px; min-height:50px;
+    background:var(--accent); border:1px solid var(--accent); color:#fff; cursor:pointer; white-space:nowrap;
+  }
+  .bar .go:disabled{background:#cfd8d6; border-color:#cfd8d6; color:#fff; cursor:default}
+  .hide{display:none !important}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1 id="ttl">لينك مكان العميل</h1>
+    <p class="sub" id="sub">العميل بيدبّس مكانه على الخريطة، وانت بتبعت اللينك للدليفري.</p>
+  </header>
+
+  <!-- ============ CUSTOMER ============ -->
+  <div id="ask">
+    <section class="card" aria-label="بيانات العميل">
+      <div class="grp">عنوانك</div>
+      <label class="field">
+        <span class="lab">العنوان بالكلام <em>— الشارع والعمارة والدور</em></span>
+        <span class="inbox"><textarea id="addr" placeholder="مثال: 30 شارع محمد صالح، سيدي بشر بحري، الدور الرابع" aria-label="العنوان"></textarea></span>
+        <span class="hint">اكتبه زي ما بتقوله للدليفري في التليفون.</span>
+      </label>
+      <div class="two">
+        <label class="field">
+          <span class="lab">اسمك <em>— اختياري</em></span>
+          <span class="inbox"><input id="cname" autocomplete="name" placeholder="اسمك" aria-label="الاسم"></span>
+        </label>
+        <label class="field">
+          <span class="lab">تليفونك <em>— اختياري</em></span>
+          <span class="inbox"><input id="cphone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" aria-label="التليفون"></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card" aria-label="الخريطة">
+      <div class="grp">مكانك على الخريطة</div>
+      <button class="locbtn" id="locbtn" type="button">📍 استخدم موقعي الحالي</button>
+      <div id="map"></div>
+      <div class="maphint"><b>الدبوس هو المهم.</b> اسحبه على باب البيت بالظبط، أو دوس على الخريطة في المكان الصح. العنوان المكتوب لوحده مش بيحدد المكان في مصر.</div>
+    </section>
+
+    <footer>
+      <p><b>إزاي بيشتغل:</b> انت بتكتب عنوانك، وبتحدد مكانك بالدبوس، وبتدوس زرار واحد فيطلعلك لينك. ابعت اللينك للبائع، وهو بيبعته للدليفري.</p>
+      <p><b>الدليفري بيشوف إيه:</b> المكان على الخريطة، والعنوان اللي كتبته، وزرار يفتح المكان على جوجل ماب أو ويز.</p>
+      <p><b>مفيش حساب ومفيش سيرفر:</b> العنوان والمكان جوّه اللينك نفسه، مش متخزنين عند حد. أي حد معاه اللينك بيشوف المكان، فابعته للبائع بس.</p>
+    </footer>
+  </div>
+
+  <!-- ============ DRIVER ============ -->
+  <div id="drive" class="hide">
+    <section class="card">
+      <div class="addrbig">
+        <div class="t">العنوان اللي العميل كتبه</div>
+        <div class="v" id="dAddr">—</div>
+        <div class="who" id="dWho"></div>
+      </div>
+      <div id="map2" style="height:300px; border-top:1px solid var(--line); border-bottom:1px solid var(--line)"></div>
+      <div class="note info" style="margin:10px 16px 12px">الدبوس هو المرجع. لو المكان مش واضح، كلّم العميل قبل ما تتحرك.</div>
+    </section>
+
+    <section class="card">
+      <div class="grp">روح المكان</div>
+      <div class="nav">
+        <a class="btn primary" id="gmap" href="#" target="_blank" rel="noopener">افتح في جوجل ماب</a>
+        <a class="btn ghost" id="waze" href="#" target="_blank" rel="noopener">افتح في ويز</a>
+        <div class="btnrow">
+          <a class="btn ghost" id="phonebtn" href="#" style="display:none">اتصل بالعميل</a>
+          <a class="btn ghost" id="copyloc" href="#" role="button">انسخ العنوان</a>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p><b>لو اللينك مش فاتح الخريطة:</b> دوّس على «افتح في جوجل ماب» وهو هيمشي معاك خطوة بخطوة.</p>
+    </footer>
+  </div>
+</div>
+
+<!-- ============ STICKY BAR ============ -->
+<div class="bar" id="bar">
+  <div class="bar-in">
+    <div class="bar-l">
+      <div class="bl" id="barLab">المكان</div>
+      <div class="bn" id="barVal">لسه محددش</div>
+    </div>
+    <button class="go" id="go" type="button" disabled>اعمل لينك المكان</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+  "use strict";
+  var ALEX = [31.2001, 29.9187];
+  var byId = function(id){ return document.getElementById(id); };
+
+  /* ---------- payload in the link ---------- */
+  function enc(obj){
+    var bytes = new TextEncoder().encode(JSON.stringify(obj));
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function dec(str){
+    var b = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (b.length % 4) b += "=";
+    var bin = atob(b);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  function readLink(){
+    var h = location.hash.replace(/^#/, "");
+    if (!h) return null;
+    var d = new URLSearchParams(h).get("d");
+    if (!d) return null;
+    try {
+      var o = dec(d);
+      if (!o || !o.l || o.l.length !== 2) return null;
+      var lat = Number(o.l[0]), lng = Number(o.l[1]);
+      if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+      return { lat: lat, lng: lng, a: String(o.a || ""), n: String(o.n || ""), p: String(o.p || "") };
+    } catch (e) { return null; }
+  }
+
+  var data = readLink();
+  var hasLeaflet = typeof window.L !== "undefined";
+
+  /* ================= DRIVER VIEW ================= */
+  if (data) {
+    byId("ask").classList.add("hide");
+    byId("bar").classList.add("hide");
+    document.title = "مكان التسليم";
+    byId("ttl").textContent = "مكان التسليم";
+    byId("sub").textContent = "المكان اللي العميل حدده بنفسه على الخريطة.";
+
+    byId("dAddr").textContent = data.a || "العميل مكتبش عنوان، المكان على الخريطة بس.";
+    var who = [];
+    if (data.n) who.push(data.n);
+    if (data.p) who.push(data.p);
+    byId("dWho").textContent = who.length ? who.join(" — ") : "";
+
+    var dest = data.lat.toFixed(6) + "," + data.lng.toFixed(6);
+    byId("gmap").href = "https://www.google.com/maps/dir/?api=1&destination=" + dest + "&travelmode=driving";
+    byId("waze").href = "https://waze.com/ul?ll=" + dest + "&navigate=yes&zoom=17";
+
+    if (data.p) {
+      var tel = data.p.replace(/[^\d+]/g, "");
+      if (tel.length >= 8) {
+        var pb = byId("phonebtn");
+        pb.href = "tel:" + tel;
+        pb.style.display = "flex";
+      }
+    }
+
+    byId("copyloc").addEventListener("click", function(ev){
+      ev.preventDefault();
+      var txt = (data.a || "مكان التسليم") + " — https://maps.google.com/?q=" + dest;
+      copyText(txt, this, "اتنسخ");
+    });
+
+    if (hasLeaflet) {
+      var dm = L.map("map2", { zoomControl: true, scrollWheelZoom: false }).setView([data.lat, data.lng], 17);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      }).addTo(dm);
+      L.marker([data.lat, data.lng], { icon: pinIcon(), keyboard: false, interactive: false }).addTo(dm);
+      setTimeout(function(){ dm.invalidateSize(); }, 200);
+    } else {
+      byId("map2").style.display = "none";
+    }
+    return;
+  }
+
+  /* ================= CUSTOMER VIEW ================= */
+  var map = null, marker = null, point = null;
+  var barVal = byId("barVal"), goBtn = byId("go");
+
+  function pinIcon(){
+    return L.divIcon({
+      className: "pinwrap",
+      html: '<svg class="pin" width="30" height="40" viewBox="0 0 30 40" aria-hidden="true">' +
+            '<path d="M15 1.5c-7 0-12.6 5.6-12.6 12.6C2.4 24.6 15 38.5 15 38.5s12.6-13.9 12.6-24.4C27.6 7.1 22 1.5 15 1.5z" fill="#0e5c52" stroke="#ffffff" stroke-width="3"/>' +
+            '<circle cx="15" cy="14" r="4.6" fill="#ffffff"/></svg>',
+      iconSize: [30, 40],
+      iconAnchor: [15, 39]
+    });
+  }
+
+  function setPoint(latlng, pan){
+    point = { lat: latlng.lat, lng: latlng.lng };
+    if (!marker) {
+      marker = L.marker(latlng, { icon: pinIcon(), draggable: true, keyboard: false }).addTo(map);
+      marker.on("dragend", function(){
+        var ll = marker.getLatLng();
+        point = { lat: ll.lat, lng: ll.lng };
+        paintBar();
+      });
+    } else {
+      marker.setLatLng(latlng);
+    }
+    if (pan) map.panTo(latlng);
+    paintBar();
+  }
+
+  function paintBar(){
+    if (!point) {
+      barVal.textContent = "لسه محددش";
+      goBtn.disabled = true;
+      return;
+    }
+    var d = map ? map.getZoom() : 0;
+    barVal.textContent = "متسجل على الخريطة" + (d >= 17 ? "" : " (قرّب أكتر)");
+    goBtn.disabled = false;
+  }
+
+  if (hasLeaflet) {
+    map = L.map("map", { zoomControl: true, scrollWheelZoom: false }).setView(ALEX, 13);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
+    map.on("click", function(e){ setPoint(e.latlng); });
+    setTimeout(function(){ map.invalidateSize(); }, 200);
+  } else {
+    byId("map").style.display = "none";
+    byId("locbtn").disabled = true;
+    var warn = document.createElement("div");
+    warn.className = "note bad";
+    warn.textContent = "الخريطة مش حملت. اتأكد من النت وجرّب تحدّث الصفحة.";
+    byId("map").parentNode.appendChild(warn);
+  }
+
+  /* geolocation */
+  var locBtn = byId("locbtn");
+  locBtn.addEventListener("click", function(){
+    if (!navigator.geolocation || !map) return;
+    var old = locBtn.textContent;
+    locBtn.textContent = "بجيب موقعك…";
+    locBtn.disabled = true;
+    navigator.geolocation.getCurrentPosition(function(pos){
+      locBtn.textContent = old;
+      locBtn.disabled = false;
+      var ll = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      map.setView(ll, 17);
+      setPoint(ll);
+      var acc = pos.coords.accuracy || 0;
+      barVal.textContent = "موقعك اتحدد" + (acc > 80 ? " — قرّب الدبوس لو مش مظبوط" : "");
+    }, function(){
+      locBtn.textContent = old;
+      locBtn.disabled = false;
+      barVal.textContent = "مفيش إذن للوكيشن — اسحب الدبوس بنفسك";
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+  });
+
+  /* generate the link */
+  goBtn.addEventListener("click", function(){
+    if (!point) return;
+    var payload = {
+      l: [Number(point.lat.toFixed(6)), Number(point.lng.toFixed(6))],
+      a: byId("addr").value.trim(),
+      n: byId("cname").value.trim(),
+      p: byId("cphone").value.trim()
+    };
+    var url = location.origin + location.pathname + "#d=" + enc(payload);
+
+    var box = byId("result");
+    if (!box) {
+      box = document.createElement("section");
+      box.className = "card";
+      box.id = "result";
+      box.innerHTML =
+        '<div class="ok">تم — اللينك جاهز</div>' +
+        '<div class="linkbox"><span class="inbox"><input id="linkOut" readonly aria-label="لينك المكان"></span></div>' +
+        '<div class="nav" style="padding-top:0">' +
+          '<button class="btn primary" id="copyBtn" type="button">انسخ اللينك</button>' +
+          '<button class="btn ghost" id="shareBtn" type="button">ابعته على واتساب أو أي تطبيق</button>' +
+        '</div>' +
+        '<div class="note info" style="margin-bottom:14px">ابعت اللينك للبائع. الدليفري بيفتحه ويلاقي المكان وزرار المشي.</div>';
+      byId("ask").insertBefore(box, byId("ask").querySelector("footer"));
+      byId("copyBtn").addEventListener("click", function(){ copyText(url, this, "اتنسخ"); });
+      byId("shareBtn").addEventListener("click", function(){
+        var btn = this;
+        if (navigator.share) {
+          navigator.share({ title: "مكان التسليم", text: "ده مكان التسليم", url: url }).catch(function(){});
+        } else {
+          copyText(url, btn, "اتنسخ");
+        }
+      });
+    }
+    byId("linkOut").value = url;
+    box.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  function copyText(txt, el, okText){
+    var done = function(){
+      if (!el) return;
+      var old = el.textContent;
+      el.textContent = okText;
+      setTimeout(function(){ el.textContent = old; }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done, function(){ legacyCopy(txt, done); });
+    } else {
+      legacyCopy(txt, done);
+    }
+  }
+  function legacyCopy(txt, done){
+    var ta = document.createElement("textarea");
+    ta.value = txt;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  paintBar();
+})();
+</script>
+</body>
+</html>
