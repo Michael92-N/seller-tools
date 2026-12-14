@@ -481,6 +481,7 @@
       circle = L.circle(ll, { radius: Math.min(accuracy, 500), color: "#0e5c52", weight: 1, fillColor: "#0e5c52", fillOpacity: .12 }).addTo(map);
     }
     setBar();
+    if (linkUrl) showResult();
   }
 
   function openFallback(){
