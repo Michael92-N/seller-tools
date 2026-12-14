@@ -103,7 +103,11 @@
   .ok{display:flex; align-items:center; gap:8px; padding:13px 16px 2px; font-size:14px; font-weight:800; color:var(--good)}
   .linkbox{padding:8px 16px 12px}
   .linkbox .inbox{background:#f2f5f4; border-color:#dbe6e3}
-  .linkbox input{direction:ltr; text-align:left; font-size:12.5px; font-weight:500; color:#3b3733}
+  .linktext{
+    direction:ltr; text-align:left; font-size:11.5px; line-height:1.5; font-weight:500; color:#3b3733;
+    background:#f2f5f4; border:1px solid #dbe6e3; border-radius:12px; padding:9px 11px;
+    word-break:break-all; max-height:74px; overflow:auto;
+  }
   footer{padding:4px 8px 18px; color:var(--faint); font-size:12px; line-height:1.65}
   footer b{color:var(--muted); font-weight:700}
   footer p{margin:0 0 6px}
@@ -159,7 +163,7 @@
 
     <section class="card hide" id="result" aria-label="اللينك">
       <div class="ok" id="okLine">تم — اللينك جاهز</div>
-      <div class="linkbox"><span class="inbox"><input id="linkOut" readonly aria-label="لينك المكان"></span></div>
+      <div class="linkbox"><div class="linktext" id="linkOut" dir="ltr"></div></div>
       <div class="nav" style="padding-top:0">
         <button class="btn primary" id="copyBtn" type="button">انسخ اللينك</button>
         <button class="btn ghost" id="shareBtn" type="button">ابعته على واتساب أو أي تطبيق</button>
@@ -317,6 +321,7 @@
   if (data) {
     byId("ask").classList.add("hide");
     byId("bar").classList.add("hide");
+    byId("drive").classList.remove("hide");
     document.title = "مكان التسليم";
     byId("ttl").textContent = "مكان التسليم";
     byId("sub").textContent = "المكان اللي العميل بعته.";
@@ -439,7 +444,7 @@
     if (!url) return;
     linkUrl = url;
     byId("result").classList.remove("hide");
-    byId("linkOut").value = url;
+    byId("linkOut").textContent = url;
     mode = "copy";
     setBar();
   }
