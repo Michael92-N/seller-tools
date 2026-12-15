@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e5c52">
+<title>ترجمة فورية — عربي وإنجليزي</title>
+<style>
+  :root{
+    --bg:#f3f1ec; --card:#ffffff; --ink:#191817; --muted:#6f6a63; --faint:#a9a29a;
+    --line:#e7e2d9; --field:#faf8f4; --accent:#0e5c52; --good:#127a4a; --bad:#b3261e; --warn:#8a5a00;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:system-ui,"Noto Sans Arabic","SF Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+    font-size:16px; line-height:1.55;
+    padding-bottom:calc(24px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:560px; margin:0 auto; padding:14px 14px 6px}
+  header{padding:6px 4px 12px}
+  h1{font-size:21px; line-height:1.35; margin:0 0 6px; font-weight:700}
+  .sub{margin:0; color:var(--muted); font-size:13.5px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; margin-bottom:12px; overflow:hidden}
+  .pane{padding:0}
+  .panehead{display:flex; align-items:center; gap:8px; padding:10px 12px 8px; border-bottom:1px solid var(--line)}
+  .panehead select{
+    font:inherit; font-size:14px; font-weight:700; color:#3b3733;
+    background:var(--field); border:1px solid var(--line); border-radius:10px;
+    padding:8px 10px; min-height:40px; max-width:150px; flex:1 1 auto;
+  }
+  .panehead .tag{font-size:11px; font-weight:700; color:var(--faint); letter-spacing:.3px; flex:0 0 auto}
+  .box{position:relative}
+  textarea{
+    display:block; width:100%; border:0; background:transparent; color:var(--ink);
+    font:inherit; font-size:17px; line-height:1.55; padding:12px 14px;
+    min-height:132px; resize:vertical; outline:none;
+  }
+  textarea::placeholder{color:#c9c3b9}
+  .pane:focus-within{box-shadow:inset 0 0 0 2px rgba(14,92,82,.18)}
+  .panefoot{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px 10px 12px; border-top:1px solid #f2efe9}
+  .count{font-size:11.5px; color:var(--faint); font-variant-numeric:tabular-nums}
+  .mini{
+    font:inherit; font-size:12.5px; font-weight:700; color:#3b3733;
+    background:var(--field); border:1px solid var(--line); border-radius:10px;
+    padding:9px 14px; min-height:40px; cursor:pointer;
+  }
+  .mini:active{background:#efece5}
+  .mini.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  .minis{display:flex; gap:8px}
+  .swapwrap{display:flex; align-items:center; justify-content:center; gap:10px; margin:-4px 0 10px}
+  .swap{
+    font:inherit; font-size:13px; font-weight:800; color:var(--accent);
+    background:#eef3f2; border:1px solid #d8e4e1; border-radius:999px;
+    padding:11px 20px; min-height:44px; cursor:pointer;
+  }
+  .swap:active{background:#e2ece9}
+  .note{display:flex; gap:8px; font-size:12.5px; line-height:1.55; border-radius:10px; padding:9px 11px; margin:0 14px 12px}
+  .note.bad{background:#fdeceb; color:#7d1a15}
+  .note.warn{background:#fdf3e2; color:#6d4a00}
+  .note.info{background:#eef3f2; color:#0b4a42}
+  .note b{font-weight:700}
+  .note button{font:inherit; font-size:12.5px; font-weight:800; color:#7d1a15; background:#fff; border:1px solid #e8c4c1; border-radius:8px; padding:6px 10px; margin-top:6px; cursor:pointer}
+  .busy{position:absolute; inset-inline-end:10px; top:8px; display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:700; color:var(--muted); background:rgba(255,255,255,.9); padding:3px 8px; border-radius:999px}
+  .spin{width:12px; height:12px; border:2px solid #d9d3c8; border-top-color:var(--accent); border-radius:50%; animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  footer{padding:4px 8px 18px; color:var(--faint); font-size:12px; line-height:1.65}
+  footer b{color:var(--muted); font-weight:700}
+  footer p{margin:0 0 6px}
+  .hide{display:none !important}
+  @media (min-width:760px){
+    .wrap{max-width:920px}
+    .panes{display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start}
+    .swapwrap{grid-column:1 / -1; margin:0 0 4px}
+    textarea{min-height:240px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ترجمة فورية</h1>
+    <p class="sub">اكتب في أي خانة، والتانية بتترجم لوحدها بعد ما تسيب الكتابة شوية.</p>
+  </header>
+
+  <div class="panes">
+    <section class="card pane" id="paneA">
+      <div class="panehead">
+        <span class="tag">من</span>
+        <select id="langA" aria-label="لغة الخانة الأولى"></select>
+      </div>
+      <div class="box">
+        <textarea id="taA" dir="auto" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="اكتب هنا…" aria-label="الخانة الأولى"></textarea>
+        <div class="busy hide" id="busyA"><span class="spin"></span><span>بيترجم…</span></div>
+      </div>
+      <div class="panefoot">
+        <span class="count" id="countA">0</span>
+        <div class="minis">
+          <button class="mini primary" id="copyA" type="button">انسخ</button>
+          <button class="mini" id="clearA" type="button">مسح</button>
+        </div>
+      </div>
+      <div id="errA"></div>
+    </section>
+
+    <div class="swapwrap"><button class="swap" id="swapBtn" type="button">⇄ بدّل اللغتين</button></div>
+
+    <section class="card pane" id="paneB">
+      <div class="panehead">
+        <span class="tag">إلى</span>
+        <select id="langB" aria-label="لغة الخانة التانية"></select>
+      </div>
+      <div class="box">
+        <textarea id="taB" dir="auto" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="الترجمة تظهر هنا…" aria-label="الخانة التانية"></textarea>
+        <div class="busy hide" id="busyB"><span class="spin"></span><span>بيترجم…</span></div>
+      </div>
+      <div class="panefoot">
+        <span class="count" id="countB">0</span>
+        <div class="minis">
+          <button class="mini primary" id="copyB" type="button">انسخ</button>
+          <button class="mini" id="clearB" type="button">مسح</button>
+        </div>
+      </div>
+      <div id="errB"></div>
+    </section>
+  </div>
+
+  <div class="note warn" id="routeNote">
+    <div><b>الترجمة غير رسمية:</b> بتم بخدمة ترجمة جوجل المجانية من غير مفتاح ولا تسجيل. مجانية، بس مش مضمونة — ممكن تتوقف أو تحدّ الاستخدام من غير إنذار. لو حصل، الصفحة بتقولك ومابتسيبش الخانة فاضية من غير سبب.</div>
+  </div>
+
+  <footer>
+    <p><b>إزاي بتشتغل:</b> بتكتب في أي خانة، وبعد وقفة صغيرة (حوالي نص ثانية) النص بيتبعت للترجمة وبيظهر في الخانة التانية. مفيش زرار ترجمة، ومفيش طلب لكل حرف عشان الخدمة ماتحسبناش سبام.</p>
+    <p><b>مفيش حساب ومفيش سيرفر:</b> النص مش بيتخزن عندنا. بيتبعت لخدمة الترجمة ويرجع، وخلاص.</p>
+    <p><b>بدّل اللغتين:</b> بيبدّل اللغتين والنصين مع بعض، فلو كتبت في الغلط بتدوس زرار واحد وتكمل.</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var byId = function(id){ return document.getElementById(id); };
+
+var LANGS = [
+  {c:"ar", n:"العربية", rtl:true},
+  {c:"en", n:"English", rtl:false},
+  {c:"fr", n:"Français", rtl:false},
+  {c:"de", n:"Deutsch", rtl:false},
+  {c:"es", n:"Español", rtl:false},
+  {c:"it", n:"Italiano", rtl:false},
+  {c:"tr", n:"Türkçe", rtl:false},
+  {c:"ru", n:"Русский", rtl:false}
+];
+var RTL = {ar:1, he:1, fa:1, ur:1};
+var MAXCHARS = 5000;
+var DEBOUNCE = 650;
+
+var A = {ta:byId("taA"), lang:byId("langA"), busy:byId("busyA"), err:byId("errA"), copy:byId("copyA"), clear:byId("clearA"), count:byId("countA")};
+var B = {ta:byId("taB"), lang:byId("langB"), busy:byId("busyB"), err:byId("errB"), copy:byId("copyB"), clear:byId("clearB"), count:byId("countB")};
+var panes = {A:A, B:B};
+var sides = {A:"B", B:"A"};
+var lastEdited = "A";
+var seq = {A:0, B:0};
+var timers = {A:null, B:null};
+var inflight = {A:null, B:null};
+
+/* ---------- languages ---------- */
+LANGS.forEach(function(l){
+  [A.lang, B.lang].forEach(function(sel){
+    var o = document.createElement("option");
+    o.value = l.c; o.textContent = l.n;
+    sel.appendChild(o);
+  });
+});
+A.lang.value = "ar";
+B.lang.value = "en";
+
+function isRtl(code){ return !!RTL[code]; }
+function applyDir(p){
+  p.ta.setAttribute("dir", "auto");
+}
+applyDir(A); applyDir(B);
+
+/* ---------- translation ---------- */
+function chunkText(text, max){
+  var parts = text.split(/\n/), out = [], cur = "";
+  for (var i = 0; i < parts.length; i++){
+    var line = parts[i];
+    while (line.length > max){
+      if (cur) { out.push(cur); cur = ""; }
+      out.push(line.slice(0, max));
+      line = line.slice(max);
+    }
+    if ((cur ? cur.length + 1 : 0) + line.length > max){
+      out.push(cur); cur = line;
+    } else {
+      cur = cur ? cur + "\n" + line : line;
+    }
+  }
+  if (cur) out.push(cur);
+  return out.length ? out : [text];
+}
+
+function gtx(text, from, to){
+  var url = "https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl=" +
+            encodeURIComponent(from) + "&tl=" + encodeURIComponent(to) +
+            "&q=" + encodeURIComponent(text);
+  return fetch(url, {cache:"no-store"}).then(function(r){
+    if (!r.ok) { var e = new Error("http_" + r.status); e.status = r.status; throw e; }
+    return r.json();
+  }).then(function(j){
+    if (!Array.isArray(j) || !Array.isArray(j[0])) throw new Error("bad_shape");
+    var out = "";
+    for (var i = 0; i < j[0].length; i++){
+      var seg = j[0][i];
+      if (seg && typeof seg[0] === "string") out += seg[0];
+    }
+    if (!out.trim()) throw new Error("empty");
+    return out;
+  });
+}
+
+function clients5(text, from, to){
+  var url = "https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=" +
+            encodeURIComponent(from) + "&tl=" + encodeURIComponent(to) +
+            "&q=" + encodeURIComponent(text);
+  return fetch(url, {cache:"no-store"}).then(function(r){
+    if (!r.ok) { var e = new Error("http_" + r.status); e.status = r.status; throw e; }
+    return r.json();
+  }).then(function(j){
+    var out = "";
+    if (typeof j === "string") out = j;
+    else if (Array.isArray(j)) out = j.map(function(x){ return Array.isArray(x) ? String(x[0]) : String(x); }).join("");
+    if (!out.trim()) throw new Error("empty");
+    return out;
+  });
+}
+
+function translateText(text, from, to){
+  if (from === to) return Promise.reject(new Error("same"));
+  var chunks = chunkText(text, 1200), results = [], i = 0;
+  function step(){
+    if (i >= chunks.length) return Promise.resolve(results.join("\n"));
+    var c = chunks[i++];
+    return gtx(c, from, to).catch(function(){
+      return clients5(c, from, to);
+    }).then(function(out){
+      results.push(out);
+      return step();
+    });
+  }
+  return step();
+}
+
+/* ---------- messages ---------- */
+var MSG = {
+  same: "اللغتين زي بعض. اختار لغة مختلفة في واحدة منهم.",
+  long: "النص أطول من " + MAXCHARS + " حرف. قصّره شوية.",
+  rate: "خدمة الترجمة حدّت الاستخدام دلوقتي (طلبات كتير). استنى دقيقة وجرب تاني.",
+  net: "الترجمة مش راجعة — يمكن النت قطع أو الخدمة رفضت الطلب.",
+  odd: "خدمة الترجمة ردت برد مش مفهوم ومفيش ترجمة.",
+  empty: "مفيش ترجمة رجعت للنص ده."
+};
+function describe(err){
+  if (!err) return MSG.net;
+  if (err.message === "same") return MSG.same;
+  if (err.message === "empty" || err.message === "bad_shape") return MSG.odd;
+  if (err.status === 429 || err.message === "http_429") return MSG.rate;
+  if (err.message === "http_400") return MSG.empty;
+  if (err.message && err.message.indexOf("http_") === 0) return MSG.net;
+  return MSG.net;
+}
+function clearErr(p){
+  p.err.innerHTML = "";
+}
+function showErr(p, err, retry){
+  clearErr(p);
+  var box = document.createElement("div");
+  box.className = "note bad";
+  box.setAttribute("role", "alert");
+  var inner = document.createElement("div");
+  inner.appendChild(document.createTextNode(describe(err)));
+  if (retry){
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "حاول تاني";
+    btn.addEventListener("click", function(){ clearErr(p); retry(); });
+    var br = document.createElement("br");
+    inner.appendChild(br);
+    inner.appendChild(btn);
+  }
+  box.appendChild(inner);
+  p.err.appendChild(box);
+}
+function setBusy(p, on){
+  p.busy.classList.toggle("hide", !on);
+}
+function updateCount(p){
+  p.count.textContent = String(p.ta.value.length);
+}
+function autosize(p){
+  p.ta.style.height = "auto";
+  var h = p.ta.scrollHeight;
+  p.ta.style.height = Math.min(Math.max(h, 132), 420) + "px";
+}
+
+/* ---------- run one translation ---------- */
+function run(fromSide){
+  var p = panes[fromSide], q = panes[sides[fromSide]];
+  var text = p.ta.value;
+  var qWasAuto = q.ta.dataset.auto === "1";
+  var myseq = ++seq[fromSide];
+  clearErr(q);
+  if (!text.trim()) { setBusy(p, false); return; }
+  if (text.length > MAXCHARS) { showErr(q, {message:"long"}, null); return; }
+  if (p.lang.value === q.lang.value) { showErr(q, {message:"same"}, null); return; }
+  setBusy(p, true);
+  translateText(text, p.lang.value, q.lang.value).then(function(out){
+    if (seq[fromSide] !== myseq) return;
+    q.ta.value = out;
+    q.ta.dataset.auto = "1";
+    updateCount(q);
+    autosize(q);
+    setBusy(p, false);
+  }).catch(function(err){
+    if (seq[fromSide] !== myseq) return;
+    setBusy(p, false);
+    if (qWasAuto){ q.ta.value = ""; q.ta.dataset.auto = "0"; updateCount(q); }
+    showErr(q, err, function(){ run(fromSide); });
+  });
+}
+
+/* ---------- input ---------- */
+function onInput(side){
+  lastEdited = side;
+  panes[side].ta.dataset.auto = "0";
+  updateCount(panes[side]);
+  autosize(panes[side]);
+  if (timers[side]) { clearTimeout(timers[side]); timers[side] = null; }
+  var text = panes[side].ta.value;
+  if (!text.trim()) { return; }
+  timers[side] = setTimeout(function(){ run(side); }, DEBOUNCE);
+}
+A.ta.addEventListener("input", function(){ onInput("A"); });
+B.ta.addEventListener("input", function(){ onInput("B"); });
+A.ta.addEventListener("paste", function(){ setTimeout(function(){ onInput("A"); }, 30); });
+B.ta.addEventListener("paste", function(){ setTimeout(function(){ onInput("B"); }, 30); });
+
+/* ---------- language change ---------- */
+function onLangChange(side){
+  applyDir(panes[side]);
+  var other = sides[side];
+  clearErr(A); clearErr(B);
+  if (A.lang.value === B.lang.value) {
+    showErr(panes[side], {message:"same"}, null);
+    return;
+  }
+  var src = (lastEdited === side) ? side : other;
+  if (panes[src].ta.value.trim()) run(src);
+}
+A.lang.addEventListener("change", function(){ onLangChange("A"); });
+B.lang.addEventListener("change", function(){ onLangChange("B"); });
+
+/* ---------- copy ---------- */
+function copyText(txt, btn, okText){
+  var done = function(){
+    var old = btn.textContent;
+    btn.textContent = okText;
+    setTimeout(function(){ btn.textContent = old; }, 1500);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done, function(){ legacyCopy(txt, done); });
+  } else {
+    legacyCopy(txt, done);
+  }
+}
+function legacyCopy(txt, done){
+  var ta = document.createElement("textarea");
+  ta.value = txt;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.top = "-1000px";
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); done(); } catch (e) {}
+  document.body.removeChild(ta);
+}
+function wireCopy(side){
+  var p = panes[side];
+  p.copy.addEventListener("click", function(){
+    var txt = p.ta.value;
+    if (!txt.trim()) return;
+    copyText(txt, p.copy, "اتنسخ");
+  });
+}
+wireCopy("A"); wireCopy("B");
+
+/* ---------- clear ---------- */
+function wireClear(side){
+  var p = panes[side];
+  p.clear.addEventListener("click", function(){
+    p.ta.value = "";
+    updateCount(p);
+    autosize(p);
+    clearErr(A); clearErr(B);
+    if (timers[side]) { clearTimeout(timers[side]); timers[side] = null; }
+    p.ta.focus();
+  });
+}
+wireClear("A"); wireClear("B");
+
+/* ---------- swap ---------- */
+byId("swapBtn").addEventListener("click", function(){
+  var la = A.lang.value, lb = B.lang.value;
+  var ta = A.ta.value, tb = B.ta.value;
+  A.lang.value = lb; B.lang.value = la;
+  A.ta.value = tb; B.ta.value = ta;
+  applyDir(A); applyDir(B);
+  updateCount(A); updateCount(B);
+  autosize(A); autosize(B);
+  clearErr(A); clearErr(B);
+  lastEdited = (lastEdited === "A") ? "B" : "A";
+});
+
+updateCount(A); updateCount(B);
+autosize(A); autosize(B);
+})();
+</script>
+</body>
+</html>
