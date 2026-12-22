@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3f1ec">
+<title>حاسبة خطة التقسيط — للمشتري</title>
+<meta name="description" content="حاسبة مجانية تشتغل على الموبايل: اكتب سعر الوحدة والمقدم ومدة التقسيط، وشوف القسط وإجمالي اللي هتدفعه وجدول الأقساط، وتابع اللي دفعته فعلا.">
+<style>
+:root{
+--bg:#f3f1ec; --card:#ffffff; --ink:#191817; --muted:#6f6a63; --faint:#a9a29a;
+--line:#e7e2d9; --field:#faf8f4; --accent:#0e5c52; --good:#127a4a;
+--bad:#b3261e; --warn:#8a5a00; --soft:#eef4f2;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+margin:0; background:var(--bg); color:var(--ink);
+font-family:system-ui,"Noto Sans Arabic","SF Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+font-size:16px; line-height:1.55;
+padding-bottom:calc(84px + env(safe-area-inset-bottom));
+}
+.wrap{max-width:520px; margin:0 auto; padding:14px 14px 6px}
+header{padding:6px 4px 14px}
+h1{font-size:21px; line-height:1.35; margin:0 0 6px; font-weight:700}
+.sub{margin:0; color:var(--muted); font-size:13.5px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:16px; margin-bottom:12px; overflow:hidden}
+.grp{padding:12px 16px 2px; font-size:11.5px; font-weight:700; color:var(--faint); letter-spacing:.4px}
+.field{display:block; padding:9px 16px 11px}
+.field + .field{border-top:1px solid var(--line)}
+.lab{display:block; font-size:13.5px; font-weight:600; color:#3b3733}
+.lab em{font-style:normal; font-weight:500; color:var(--faint); font-size:12px}
+.hint{margin:2px 0 0; font-size:11.5px; color:var(--faint); line-height:1.45}
+.inp{
+width:100%; margin-top:6px; padding:11px 12px; font:inherit; font-size:16px;
+background:var(--field); color:var(--ink); border:1px solid var(--line); border-radius:11px;
+text-align:right;
+}
+.inp:focus{outline:2px solid #bcd6d1; outline-offset:1px; border-color:#9dc2bb}
+.inp.num{font-variant-numeric:tabular-nums; letter-spacing:.2px}
+select.inp{appearance:none}
+.seg{display:flex; gap:6px; margin-top:6px}
+.seg button{
+flex:1; padding:9px 6px; font:inherit; font-size:13.5px; font-weight:600; color:var(--muted);
+background:var(--field); border:1px solid var(--line); border-radius:10px;
+}
+.seg button[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#fff}
+.err{margin:0; padding:10px 16px 14px; color:var(--bad); font-size:13px; font-weight:600; display:none}
+.err.on{display:block}
+
+/* summary */
+.sum{padding:14px 16px 6px}
+.sum h2{font-size:15px; margin:0 0 2px; font-weight:700}
+.sum .who{margin:0 0 10px; font-size:12px; color:var(--faint)}
+.hero{background:var(--soft); border:1px solid #dbe8e4; border-radius:13px; padding:12px 14px; margin-bottom:10px}
+.hero .k{font-size:12.5px; color:#3f5b55; font-weight:600}
+.hero .v{font-size:30px; line-height:1.15; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums}
+.hero .n{font-size:12px; color:#5d7671; margin-top:2px}
+.grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px}
+.tile{background:var(--field); border:1px solid var(--line); border-radius:11px; padding:9px 11px}
+.tile .k{font-size:11.5px; color:var(--muted); font-weight:600}
+.tile .v{font-size:16.5px; font-weight:700; font-variant-numeric:tabular-nums; margin-top:1px}
+.tile .n{font-size:11px; color:var(--faint)}
+.tile.good .v{color:var(--good)}
+.tile.bad .v{color:var(--bad)}
+.tile.warn .v{color:var(--warn)}
+.tile.wide{grid-column:1 / -1}
+.planline{font-size:12.5px; color:var(--muted); margin:0 0 8px; line-height:1.65}
+.planline b{color:var(--ink); font-weight:600}
+.diag{margin:0 0 10px; font-size:12px; line-height:1.6; padding:9px 11px; border-radius:10px; display:none}
+.diag.on{display:block}
+.diag.warn{background:#fdf6e8; color:var(--warn); border:1px solid #f0e2c4}
+.diag.bad{background:#fdf3f2; color:var(--bad); border:1px solid #f2d9d5}
+.diag.ok{background:#eef6f1; color:var(--good); border:1px solid #d6e9dd}
+.foot{margin:0; padding:9px 16px 13px; font-size:11px; color:var(--faint); border-top:1px solid var(--line)}
+
+/* schedule */
+.sc-head{display:flex; align-items:baseline; justify-content:space-between; padding:12px 16px 4px}
+.sc-head .t{font-size:14px; font-weight:700}
+.sc-head .c{font-size:11.5px; color:var(--faint)}
+.legend{display:flex; gap:10px; padding:0 16px 8px; font-size:11px; color:var(--faint)}
+.dot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-inline-end:4px; vertical-align:1px}
+.rows{padding:0 8px 10px}
+.row{
+display:grid; grid-template-columns:34px 1fr auto; align-items:center; gap:8px;
+padding:8px 6px; border-top:1px solid var(--line);
+}
+.row:first-child{border-top:0}
+.row .chk{position:relative; width:34px; height:34px; display:block}
+.row .chk input{position:absolute; inset:0; opacity:0; width:34px; height:34px; margin:0; cursor:pointer; z-index:2}
+.row .chk span{position:absolute; inset:6px; border:1.5px solid #cfc9bf; border-radius:6px; background:#fff; pointer-events:none}
+.row .chk input:checked + span{background:var(--good); border-color:var(--good)}
+.row .chk input:checked + span::after{
+content:""; position:absolute; right:5px; top:1px; width:5px; height:10px;
+border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg);
+}.row .chk input:focus-visible + span{outline:2px solid #bcd6d1; outline-offset:1px}
+.row .d{font-size:13.5px; font-variant-numeric:tabular-nums}
+.row .d .yr{font-size:10.5px; color:var(--faint); margin-inline-start:5px}
+.row .d .cum{display:block; font-size:10.5px; color:var(--faint); margin-top:1px}
+.row .a{font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap}
+.row .a .cur{font-size:10.5px; font-weight:500; color:var(--faint); margin-inline-start:2px}
+.row.paid .a,.row.paid .d{color:#8d968f}
+.row.paid .a{text-decoration:line-through; text-decoration-thickness:1px}
+.row.late{background:#fdf3f2}
+.row.late .d::before{content:"متأخر"; display:inline-block; font-size:10px; font-weight:700; color:var(--bad); background:#fbe4e1; border-radius:5px; padding:0 5px; margin-inline-end:5px}
+.row.down{background:#fbfaf6}
+.row.down .a{color:var(--accent)}
+.row.mark{background:#f6f2e9; padding:6px 10px; border-top:1px dashed #dcd3c2; font-size:11.5px; color:var(--warn); display:block; text-align:center}
+.row.mark b{font-weight:700}
+
+/* notes */
+.notes{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px 16px 14px; margin-bottom:14px}
+.notes h3{font-size:12.5px; margin:0 0 6px; color:#3b3733}
+.notes ul{margin:0; padding-inline-start:16px; font-size:12px; color:var(--muted); line-height:1.65}
+.notes li{margin-bottom:4px}
+
+/* bar */
+.bar{
+position:fixed; inset-inline:0; bottom:0; z-index:9;
+background:rgba(255,255,255,.96); border-top:1px solid var(--line);
+padding:9px 12px calc(9px + env(safe-area-inset-bottom));
+}
+.bar .in{max-width:520px; margin:0 auto; display:flex; gap:8px}
+.bar button{
+flex:1; padding:12px 8px; font:inherit; font-size:14px; font-weight:700; border-radius:12px;
+border:1px solid var(--line); background:var(--field); color:var(--ink);
+}
+.bar button.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+.bar button.ghost{flex:0 0 auto; padding:12px 14px; color:var(--muted); font-weight:600}
+.toast{
+position:fixed; inset-inline:0; bottom:calc(74px + env(safe-area-inset-bottom)); text-align:center;
+pointer-events:none; z-index:20;
+}
+.toast span{
+display:inline-block; background:#191817; color:#fff; font-size:12.5px; padding:7px 14px; border-radius:20px;
+opacity:0; transform:translateY(6px); transition:.2s;
+}
+.toast span.on{opacity:1; transform:none}
+@media (prefers-reduced-motion:reduce){.toast span{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>حاسبة خطة التقسيط</h1>
+  <p class="sub">اكتب الأرقام اللي المطور قالها لك، وشوف القسط الحقيقي، وإجمالي اللي هتدفعه لآخر قسط، وتابع اللي دفعته فعلاً.</p>
+</header>
+
+<main>
+<section class="card" id="formCard">
+  <div class="grp">الوحدة</div>
+
+  <label class="field" for="price">
+    <span class="lab">سعر الوحدة <em>(ج.م)</em></span>
+    <input class="inp num" id="price" type="text" inputmode="numeric" autocomplete="off" placeholder="3,000,000">
+  </label>
+
+  <div class="field">
+    <span class="lab">الدفعة المقدمة <em id="downEcho"></em></span>
+    <div class="seg" role="group" aria-label="طريقة كتابة المقدم">
+      <button type="button" id="modeEgp" aria-pressed="true">بالمبلغ (ج.م)</button>
+      <button type="button" id="modePct" aria-pressed="false">بالنسبة (%)</button>
+    </div>
+    <input class="inp num" id="down" type="text" inputmode="numeric" autocomplete="off" placeholder="450,000" style="margin-top:8px">
+    <p class="hint">المقدم اللي بتدفعه أول التعاقد. لو المطور قاله لك كنسبة، اضغط «بالنسبة».</p>
+  </div>
+
+  <div class="grp">خطة السداد</div>
+
+  <label class="field" for="years">
+    <span class="lab">مدة التقسيط <em>(بالسنين)</em></span>
+    <input class="inp num" id="years" type="text" inputmode="numeric" autocomplete="off" value="7">
+  </label>
+
+  <label class="field" for="freq">
+    <span class="lab">بتدفع كل قد إيه؟</span>
+    <select class="inp" id="freq">
+      <option value="12" selected>كل شهر</option>
+      <option value="4">كل 3 شهور</option>
+      <option value="2">كل 6 شهور</option>
+      <option value="1">مرة في السنة</option>
+    </select>
+  </label>
+
+  <label class="field" for="inst" id="instField">
+    <span class="lab">القسط اللي قالوه لك <em>(اختياري — ج.م)</em></span>
+    <input class="inp num" id="inst" type="text" inputmode="numeric" autocomplete="off" placeholder="مثال: 30,000">
+    <p class="hint">لو مكتوب في الورقة قسط معيّن، اكتبه هنا. لو سايبه فاضي، الحاسبة بتقسم الباقي على عدد الأقساط.</p>
+  </label>
+
+  <label class="field" for="start">
+    <span class="lab">تاريخ التعاقد / دفع المقدم</span>
+    <input class="inp" id="start" type="date">
+    <p class="hint">أول قسط بعدها بمدة الدفع (شهر، 3 شهور…).</p>
+  </label>
+
+  <label class="field" for="delivery">
+    <span class="lab">تاريخ التسليم <em>(لو معروف)</em></span>
+    <input class="inp" id="delivery" type="date">
+    <p class="hint">اختياري — بيوريك هتكون دفعت كام لحد ما تستلم.</p>
+  </label>
+
+  <label class="field" for="type">
+    <span class="lab">الخطة فيها إيه؟</span>
+    <select class="inp" id="type">
+      <option value="flat" selected>قسط ثابت — من غير زيادة ولا فايدة</option>
+      <option value="inc">زيادة سنوية على القسط</option>
+      <option value="fin">فايدة سنوية (تمويل / بنك)</option>
+    </select>
+  </label>
+
+  <label class="field" for="rate" id="rateField" style="display:none">
+    <span class="lab" id="rateLab">النسبة السنوية <em>(%)</em></span>
+    <input class="inp num" id="rate" type="text" inputmode="decimal" autocomplete="off" placeholder="10">
+    <p class="hint" id="rateHint"></p>
+  </label>
+
+  <p class="err" id="err"></p>
+</section>
+
+<section class="card" id="outCard" hidden>
+  <div class="sum">
+    <h2>الملخص</h2>
+    <p class="who">اتحسب من الأرقام اللي انت كتبتها فوق</p>
+
+    <div class="hero">
+      <div class="k" id="heroK">القسط</div>
+      <div class="v" id="heroV">—</div>
+      <div class="n" id="heroN"></div>
+    </div>
+
+    <div class="grid">
+      <div class="tile"><div class="k">إجمالي المدفوع لآخر قسط</div><div class="v" id="tTotal">—</div><div class="n" id="tTotalN"></div></div>
+      <div class="tile" id="tIncWrap"><div class="k" id="tIncK">الزيادة</div><div class="v" id="tInc">—</div><div class="n" id="tIncN"></div></div>
+      <div class="tile good"><div class="k">دفعته</div><div class="v" id="tPaid">—</div><div class="n" id="tPaidN"></div></div>
+      <div class="tile"><div class="k">الباقي عليك</div><div class="v" id="tLeft">—</div><div class="n" id="tLeftN"></div></div>
+      <div class="tile bad" id="tLateWrap" hidden><div class="k">متأخر</div><div class="v" id="tLate">—</div><div class="n" id="tLateN"></div></div>
+      <div class="tile warn" id="tDelWrap" hidden><div class="k">مدفوع لحد التسليم</div><div class="v" id="tDel">—</div><div class="n" id="tDelN"></div></div>
+    </div>
+
+    <p class="planline" id="planLine"></p>
+    <p class="diag" id="diag"></p>
+  </div>
+  <p class="foot">حاسبة: بتجمع وتضرب الأرقام اللي انت كتبتها. مش تقييم للوحدة ولا للمطور، ومش نصيحة مالية أو قانونية — راجع العقد قبل أي التزام.</p>
+</section>
+
+<section class="card" id="schedCard" hidden>
+  <div class="sc-head">
+    <span class="t">جدول الأقساط</span>
+    <span class="c" id="scCount"></span>
+  </div>
+  <div class="legend">
+    <span><span class="dot" style="background:#127a4a"></span>مدفوع</span>
+    <span><span class="dot" style="background:#b3261e"></span>متأخر</span>
+    <span><span class="dot" style="background:#e7e2d9"></span>لسه</span>
+  </div>
+  <div class="rows" id="rows"></div>
+</section>
+
+<section class="notes">
+  <h3>قبل ما تعتمد على الأرقام</h3>
+  <ul>
+    <li>لو كتبت القسط اللي في الخطة، الحاسبة بتمشي عليه بالظبط. لو سايبه فاضي، بتقسم الباقي بعد المقدم على عدد الأقساط.</li>
+    <li>الزيادة السنوية بتتطبق على القسط كل سنة: القسط في السنة التانية أعلى من الأولى بالنسبة اللي تكتبها، وهكذا لآخر سنة.</li>
+    <li>لو الخطة فيها فايدة، الحساب بطريقة القسط الثابت (أنويتي) بنفس النسبة طول المدة. البنك بيحسب بطريقته، فاسألهم على الرقم النهائي.</li>
+    <li>دفعة الاستلام، والصيانة، والمصاريف الإدارية مش جزء من الحساب — لو في الخطة، زوّدها لوحدها.</li>
+    <li>الأسعار بالجنيه المصري، والتواريخ ميلادية.</li>
+    <li>كل حاجة بتتحسب جوه المتصفح بتاعك. مفيش أرقام بتترفع على أي سيرفر، ومفيش تسجيل ولا حساب.</li>
+  </ul>
+</section>
+</main>
+</div>
+
+<div class="bar">
+  <div class="in">
+    <button type="button" class="primary" id="btnCopy">نسخ الملخص</button>
+    <button type="button" id="btnShare">مشاركة</button>
+    <button type="button" class="ghost" id="btnClear" aria-label="مسح البيانات">مسح</button>
+  </div>
+</div>
+<div class="toast" aria-live="polite"><span id="toast"></span></div>
+
+<script>
+(function(){
+"use strict";
+
+var FREQ_LABEL = {12:"كل شهر", 4:"كل 3 شهور", 2:"كل 6 شهور", 1:"مرة في السنة"};
+var FREQ_WORD  = {12:"شهري", 4:"ربع سنوي", 2:"نصف سنوي", 1:"سنوي"};
+var STORE = "plan-buyer-v1";
+var LAT = "٠١٢٣٤٥٦٧٨٩", PER = "۰۱۲۳۴۵۶۷۸۹";
+
+function toLatin(s){
+  return String(s)
+    .replace(/[٠-٩]/g, function(d){ return String(LAT.indexOf(d)); })
+    .replace(/[۰-۹]/g, function(d){ return String(PER.indexOf(d)); });
+}
+function num(v){
+  if(v === null || v === undefined) return NaN;
+  var s = toLatin(v).replace(/[٬,\s]/g, "").replace(/٫/g, ".").replace(/[^\d.\-]/g, "");
+  if(s === "" || s === "-" || s === "." || s === "-.") return NaN;
+  var f = parseFloat(s);
+  return isFinite(f) ? f : NaN;
+}
+function grp(x){
+  var n = Math.round(x);
+  var s = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return (n < 0 ? "-" : "") + s;
+}
+function money(x){ return grp(x) + " ج.م"; }
+
+var dfmt = null;
+try { dfmt = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {day:"numeric", month:"long", year:"numeric"}); } catch(e){ dfmt = null; }
+function fdate(d){
+  if(!d) return "";
+  if(dfmt){ try { return dfmt.format(d); } catch(e){} }
+  return d.getDate() + "/" + (d.getMonth()+1) + "/" + d.getFullYear();
+}
+function parseDate(v){
+  if(!v) return null;
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if(!m) return null;
+  var d = new Date(+m[1], +m[2]-1, +m[3]);
+  return isNaN(d.getTime()) ? null : d;
+}
+function isoToday(){
+  var d = new Date();
+  var mm = String(d.getMonth()+1), dd = String(d.getDate());
+  if(mm.length < 2) mm = "0"+mm;
+  if(dd.length < 2) dd = "0"+dd;
+  return d.getFullYear()+"-"+mm+"-"+dd;
+}
+function addPeriods(start, count, freq){
+  var step = 12 / freq;
+  var d = new Date(start.getFullYear(), start.getMonth(), 1);
+  var day = start.getDate();
+  d.setMonth(d.getMonth() + step*count);
+  var last = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+  d.setDate(Math.min(day, last));
+  return d;
+}
+function midnight(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+
+/* ============================================================
+   All the arithmetic lives in planFromInputs. Pure: no DOM.
+   ============================================================ */
+function planFromInputs(o){
+  var price  = o.price;
+  var years  = Math.max(1, Math.round(o.years));
+  var freq   = o.freq;
+  var n      = years * freq;
+  var down   = (o.downMode === "pct") ? price * o.downRaw / 100 : o.downRaw;
+  var downR  = Math.round(down);
+  var rest   = price - down;
+  var target = Math.round(rest);
+  var rows = [], i, y;
+
+  var base, derived, drift = 0;
+
+  if(o.type === "fin"){
+    /* annuity on the balance: the price is fixed, the finance adds interest */
+    var ip = (o.rate/100) / freq;
+    base = (ip > 0) ? rest * ip / (1 - Math.pow(1 + ip, -n)) : rest / n;
+    derived = true;
+    for(i = 1; i <= n; i++){
+      rows.push({i:i, year:Math.floor((i-1)/freq)+1, date:addPeriods(o.start, i, freq), amount:Math.round(base)});
+    }
+  } else {
+    var g = (o.type === "inc") ? o.rate/100 : 0;
+    /* the quoted instalment wins; otherwise derive one from the price */
+    var quoted = (isFinite(o.inst) && o.inst > 0) ? o.inst : 0;
+    derived = (quoted === 0);
+    if(quoted > 0){
+      base = quoted;
+    } else if(o.type === "inc"){
+      /* no quoted instalment: escalate so the total still equals the price */
+      var S = 0, pw = 1;
+      for(y = 0; y < years; y++){ S += freq * pw; pw *= (1 + g); }
+      base = rest / S;
+    } else {
+      base = rest / n;
+    }
+    for(i = 1; i <= n; i++){
+      y = Math.floor((i-1)/freq) + 1;
+      var amt = (o.type === "inc") ? base * Math.pow(1 + g, y-1) : base;
+      rows.push({i:i, year:y, date:addPeriods(o.start, i, freq), amount:Math.round(amt)});
+    }
+    if(derived){
+      /* an even split can drift a few pounds on rounding; settle it on the last one */
+      var sum0 = 0;
+      for(i = 0; i < rows.length; i++) sum0 += rows[i].amount;
+      drift = target - sum0;
+      if(Math.abs(drift) < Math.abs(rows[rows.length-1].amount)) rows[rows.length-1].amount += drift;
+      else drift = 0;
+    }
+  }
+
+  var totalInst = 0;
+  for(i = 0; i < rows.length; i++) totalInst += rows[i].amount;
+  var totalPaid = downR + totalInst;
+
+  /* what the plan costs above (or below) the unit price */
+  var diff = totalPaid - price;
+  var interest = (o.type === "fin") ? (totalInst - target) : 0;
+
+  var byDelivery = null, delCount = 0;
+  if(o.delivery){
+    var dt = midnight(o.delivery);
+    byDelivery = downR;
+    for(i = 0; i < rows.length; i++){
+      if(midnight(rows[i].date) <= dt){ byDelivery += rows[i].amount; delCount = i+1; }
+    }
+  }
+
+  return {
+    price:price, down:downR, rest:target, years:years, freq:freq, n:n,
+    type:o.type, rate:o.rate, quoted:(o.inst > 0 ? Math.round(o.inst) : 0), derived:derived,
+    rows:rows, base:base,
+    firstInst:rows[0].amount, lastInst:rows[rows.length-1].amount,
+    totalInst:totalInst, totalPaid:totalPaid,
+    diff:diff, interest:interest,
+    byDelivery:byDelivery, delCount:delCount
+  };
+}
+
+if(typeof module !== "undefined" && module.exports){
+  module.exports = {planFromInputs:planFromInputs, addPeriods:addPeriods};
+}
+
+/* ================= UI ================= */
+if(typeof document === "undefined") return;
+
+var $ = function(id){ return document.getElementById(id); };
+var el = {
+  price:$("price"), down:$("down"), years:$("years"), freq:$("freq"), inst:$("inst"),
+  instField:$("instField"), start:$("start"), delivery:$("delivery"), type:$("type"), rate:$("rate"),
+  rateField:$("rateField"), rateLab:$("rateLab"), rateHint:$("rateHint"),
+  downEcho:$("downEcho"), err:$("err"),
+  outCard:$("outCard"), schedCard:$("schedCard"), rows:$("rows"), scCount:$("scCount"),
+  heroK:$("heroK"), heroV:$("heroV"), heroN:$("heroN"),
+  tTotal:$("tTotal"), tTotalN:$("tTotalN"),
+  tInc:$("tInc"), tIncK:$("tIncK"), tIncN:$("tIncN"), tIncWrap:$("tIncWrap"),
+  tPaid:$("tPaid"), tPaidN:$("tPaidN"), tLeft:$("tLeft"), tLeftN:$("tLeftN"),
+  tLate:$("tLate"), tLateN:$("tLateN"), tLateWrap:$("tLateWrap"),
+  tDel:$("tDel"), tDelN:$("tDelN"), tDelWrap:$("tDelWrap"),
+  planLine:$("planLine"), diag:$("diag"), toast:$("toast")
+};
+
+var downMode = "egp";
+var paid = {};        /* {"d":true, "1":true, ...} */
+var current = null;
+
+if(!el.start.value) el.start.value = isoToday();
+
+function setMode(m){
+  downMode = m;
+  $("modeEgp").setAttribute("aria-pressed", m === "egp" ? "true" : "false");
+  $("modePct").setAttribute("aria-pressed", m === "pct" ? "true" : "false");
+  el.down.placeholder = (m === "pct") ? "15" : "450,000";
+}
+$("modeEgp").addEventListener("click", function(){ setMode("egp"); render(); });
+$("modePct").addEventListener("click", function(){ setMode("pct"); render(); });
+
+function syncType(){
+  var t = el.type.value;
+  el.rateField.style.display = (t === "flat") ? "none" : "block";
+  el.instField.style.display = (t === "fin") ? "none" : "block";
+  if(t === "inc"){
+    el.rateLab.innerHTML = "الزيادة السنوية <em>(%)</em>";
+    el.rateHint.textContent = "نسبة الزيادة على القسط كل سنة. 10% معناه القسط في السنة التانية أعلى بـ 10% من الأولى، وهكذا لآخر سنة. لو عندك القسط المكتوب في الورقة، اكتبه في الخانة اللي تحت — ساعتها الحاسبة بتوريك الإجمالي الحقيقي بالزيادة.";
+  } else if(t === "fin"){
+    el.rateLab.innerHTML = "الفايدة السنوية <em>(%)</em>";
+    el.rateHint.textContent = "نسبة الفايدة السنوية المعلنة. القسط بيطلع ثابت، والإجمالي بيزيد عن سعر الوحدة بمقدار الفايدة.";
+  }
+}
+el.type.addEventListener("change", function(){ syncType(); render(); });
+
+function showErr(msg){
+  el.err.textContent = msg;
+  el.err.classList.add("on");
+  el.outCard.hidden = true;
+  el.schedCard.hidden = true;
+  current = null;
+}
+function clearErr(){ el.err.textContent = ""; el.err.classList.remove("on"); }
+
+function readInputs(){
+  var price = num(el.price.value);
+  var downRaw = num(el.down.value);
+  var years = num(el.years.value);
+  var rate = num(el.rate.value);
+  var instRaw = num(el.inst.value);
+  var start = parseDate(el.start.value);
+  var delivery = parseDate(el.delivery.value);
+  var type = el.type.value;
+
+  if(!isFinite(price) || price <= 0) return {err:"اكتب سعر الوحدة الأول (مثال: 3,000,000)."};
+  if(!isFinite(downRaw) || downRaw < 0) downRaw = 0;
+  var downVal = (downMode === "pct") ? price * downRaw / 100 : downRaw;
+  if(downVal >= price) return {err:"الدفعة المقدمة لازم تكون أقل من سعر الوحدة."};
+  if(!isFinite(years) || years < 1) return {err:"اكتب مدة التقسيط بالسنين (سنة على الأقل)."};
+  if(years > 30) return {err:"المدة أطول من 30 سنة — راجع الرقم."};
+  if(type !== "flat"){
+    if(!isFinite(rate) || rate < 0) return {err:"اكتب النسبة السنوية (مثال: 10)."};
+    if(rate > 100) return {err:"النسبة كبيرة — راجع الرقم."};
+  } else { rate = 0; }
+  if(type !== "fin" && isFinite(instRaw) && instRaw < 0) return {err:"القسط مايكونش بالسالب."};
+  if(!start) return {err:"اختار تاريخ التعاقد."};
+  if(delivery && delivery < start) return {err:"تاريخ التسليم قبل تاريخ التعاقد — راجع التواريخ."};
+
+  return {
+    price:price, downRaw:downRaw, downMode:downMode, years:years, freq:parseInt(el.freq.value,10),
+    type:type, rate:rate, inst:(type === "fin" ? 0 : instRaw), start:start, delivery:delivery
+  };
+}
+
+function render(){
+  syncType();
+  var o = readInputs();
+  if(o.err){ showErr(o.err); return; }
+  clearErr();
+
+  var p = planFromInputs(o);
+  current = p;
+  var f = FREQ_LABEL[p.freq];
+
+  /* hero */
+  el.heroK.textContent = (p.freq === 12) ? "القسط الشهري" : "القسط (" + f + ")";
+  el.heroV.textContent = money(p.firstInst);
+  var bits = [p.n + " قسط " + FREQ_WORD[p.freq]];
+  if(p.lastInst - p.firstInst > Math.max(1, p.firstInst * 0.01)) bits.push("آخر قسط " + money(p.lastInst));
+  el.heroN.textContent = bits.join(" · ");
+
+  /* totals */
+  el.tTotal.textContent = money(p.totalPaid);
+  el.tTotalN.textContent = "مقدم " + money(p.down) + " + " + p.n + " قسط";
+
+  var inc = el.tIncWrap;
+  inc.hidden = false;
+  inc.classList.remove("warn","bad","good");
+  if(p.type === "inc"){
+    if(p.quoted > 0){
+      el.tIncK.textContent = (p.diff >= 0) ? "الزيادة في الإجمالي" : "الخطة أقل من السعر";
+      el.tInc.textContent = money(Math.abs(p.diff));
+      el.tIncN.textContent = (p.diff >= 0) ? "أكتر من سعر الوحدة بسبب الزيادة السنوية" : "الأقساط مش مغطية سعر الوحدة";
+      if(p.diff < 0) inc.classList.add("bad");
+    } else {
+      el.tIncK.textContent = "آخر قسط";
+      el.tInc.textContent = money(p.lastInst);
+      el.tIncN.textContent = "الأول " + money(p.firstInst) + " — الإجمالي زي سعر الوحدة";
+    }
+  } else if(p.type === "fin"){
+    el.tIncK.textContent = "الفايدة";
+    el.tInc.textContent = money(p.interest);
+    el.tIncN.textContent = "أكتر من الباقي بعد المقدم";
+    if(p.interest < 0) inc.classList.add("bad");
+  } else {
+    el.tIncK.textContent = "الفرق عن سعر الوحدة";
+    el.tInc.textContent = (Math.abs(p.diff) <= 1) ? "مفيش" : money(p.diff);
+    el.tIncN.textContent = (Math.abs(p.diff) <= 1) ? "الأقساط = الباقي بعد المقدم" : (p.diff > 0 ? "الأقساط أكتر من السعر" : "الأقساط أقل من السعر");
+    if(Math.abs(p.diff) > 1) inc.classList.add(p.diff > 0 ? "warn" : "bad");
+  }
+
+  /* paid tracking */
+  var paidSum = 0, paidCount = 0;
+  if(paid.d){ paidSum += p.down; paidCount++; }
+  for(var i = 0; i < p.rows.length; i++){
+    if(paid[p.rows[i].i]){ paidSum += p.rows[i].amount; paidCount++; }
+  }
+  var left = p.totalPaid - paidSum;
+  el.tPaid.textContent = money(paidSum);
+  el.tPaidN.textContent = paidCount + " دفعة من " + (p.n + 1);
+  el.tLeft.textContent = money(left);
+  el.tLeftN.textContent = (left > 0) ? "فاضل " + (p.n + 1 - paidCount) + " دفعة" : "خلصت الخطة";
+
+  /* overdue */
+  var today = midnight(new Date()), lateSum = 0, lateCount = 0;
+  if(!paid.d && midnight(o.start) < today){ lateSum += p.down; lateCount++; }
+  for(var j = 0; j < p.rows.length; j++){
+    var r = p.rows[j];
+    if(!paid[r.i] && midnight(r.date) < today){ lateSum += r.amount; lateCount++; }
+  }
+  if(lateCount > 0){
+    el.tLateWrap.hidden = false;
+    el.tLate.textContent = money(lateSum);
+    el.tLateN.textContent = lateCount + " دفعة عدت ومتعلمتش مدفوعة";
+  } else {
+    el.tLateWrap.hidden = true;
+  }
+
+  /* delivery */
+  if(p.byDelivery !== null){
+    el.tDelWrap.hidden = false;
+    el.tDel.textContent = money(p.byDelivery);
+    el.tDelN.textContent = "بعد " + p.delCount + " قسط من " + p.n + " — " + fdate(o.delivery);
+  } else {
+    el.tDelWrap.hidden = true;
+  }
+
+  /* plan line + diagnostic */
+  var line = "سعر الوحدة <b>" + money(p.price) + "</b>، مقدم <b>" + money(p.down) + "</b>، والباقي <b>" +
+             money(p.rest) + "</b> على <b>" + p.years + " سنة</b> (" + p.n + " قسط " + FREQ_WORD[p.freq] + ")";
+  if(p.type === "inc") line += "، والقسط بيزيد <b>" + p.rate + "%</b> كل سنة";
+  if(p.type === "fin") line += "، بفايدة <b>" + p.rate + "%</b> سنويًا";
+  el.planLine.innerHTML = line + ".";
+
+  el.diag.className = "diag";
+  if(p.type === "fin"){
+    el.diag.classList.add("on","warn");
+    el.diag.innerHTML = "الفايدة لوحدها <b>" + money(p.interest) + "</b>، يعني هتدفع <b>" + money(p.totalPaid) +
+      "</b> بدل <b>" + money(p.price) + "</b>. البنك أو شركة التمويل بيحسبوا بطريقتهم — اسألهم على الرقم النهائي قبل أي توقيع.";
+  } else if(p.diff < -1){
+    el.diag.classList.add("on","bad");
+    el.diag.innerHTML = "الأقساط بتجمع <b>" + money(p.totalInst) + "</b> بس، والباقي بعد المقدم <b>" + money(p.rest) +
+      "</b> — ناقص <b>" + money(Math.abs(p.diff)) + "</b>. يعني في دفعة استلام كبيرة أو مصاريف مش مكتوبة. اسأل عليها.";
+  } else if(p.diff > 1){
+    el.diag.classList.add("on","warn");
+    el.diag.innerHTML = "الخطة بتجمع <b>" + money(p.totalPaid) + "</b>، يعني <b>" + money(p.diff) +
+      "</b> أكتر من سعر الوحدة. لو مش قاصدين، راجع القسط اللي كتبته.";
+  } else if(p.type === "inc"){
+    el.diag.classList.add("on","warn");
+    el.diag.innerHTML = "الزيادة السنوية بتخلّي القسط الأول أقل (<b>" + money(p.firstInst) + "</b>) وآخر قسط أكبر (<b>" +
+      money(p.lastInst) + "</b>)، والإجمالي بيفضل سعر الوحدة. لو الورقة فيها قسط معيّن، اكتبه فوق — ساعتها الحاسبة بتشوف الزيادة بتزوّد الإجمالي قد إيه.";
+  }
+
+  renderRows(p, o);
+  el.outCard.hidden = false;
+  el.schedCard.hidden = false;
+  save(o);
+}
+
+function renderRows(p, o){
+  var frag = document.createDocumentFragment();
+  var today = midnight(new Date());
+  var cum = 0;
+  var deliveryDay = o.delivery ? midnight(o.delivery) : null;
+
+  var dr = document.createElement("div");
+  dr.className = "row down" + (paid.d ? " paid" : "");
+  if(!paid.d && midnight(o.start) < today) dr.className += " late";
+  dr.innerHTML =
+    '<label class="chk"><input type="checkbox" data-k="d"' + (paid.d ? " checked" : "") + ' aria-label="المقدم مدفوع"><span></span></label>' +
+    '<div class="d">الدفعة المقدمة<span class="cum">' + fdate(o.start) + '</span></div>' +
+    '<div class="a">' + grp(p.down) + '<span class="cur">ج.م</span></div>';
+  frag.appendChild(dr);
+  cum += p.down;
+
+  var marked = false;
+  for(var i = 0; i < p.rows.length; i++){
+    var r = p.rows[i];
+
+    if(deliveryDay && !marked && midnight(r.date) > deliveryDay){
+      var mk = document.createElement("div");
+      mk.className = "row mark";
+      mk.innerHTML = "التسليم — <b>" + fdate(o.delivery) + "</b> · هتكون دفعت لحد هنا <b>" + money(cum) + "</b>";
+      frag.appendChild(mk);
+      marked = true;
+    }
+
+    cum += r.amount;
+    var row = document.createElement("div");
+    var cls = "row";
+    if(paid[r.i]) cls += " paid";
+    else if(midnight(r.date) < today) cls += " late";
+    row.className = cls;
+    var yrTag = (p.type === "inc" && p.rate > 0) ? '<span class="yr">سنة ' + r.year + '</span>' : "";
+    row.innerHTML =
+      '<label class="chk"><input type="checkbox" data-k="' + r.i + '"' + (paid[r.i] ? " checked" : "") + ' aria-label="قسط ' + r.i + ' مدفوع"><span></span></label>' +
+      '<div class="d">قسط ' + r.i + yrTag + '<span class="cum">' + fdate(r.date) + ' · تراكمي ' + grp(cum) + '</span></div>' +
+      '<div class="a">' + grp(r.amount) + '<span class="cur">ج.م</span></div>';
+    frag.appendChild(row);
+  }
+
+  if(deliveryDay && !marked){
+    var mk2 = document.createElement("div");
+    mk2.className = "row mark";
+    mk2.innerHTML = "التسليم — <b>" + fdate(o.delivery) + "</b> · بعد آخر قسط";
+    frag.appendChild(mk2);
+  }
+
+  el.rows.innerHTML = "";
+  el.rows.appendChild(frag);
+  el.scCount.textContent = (p.n + 1) + " دفعة";
+}
+
+el.rows.addEventListener("change", function(e){
+  var t = e.target;
+  if(!t || t.type !== "checkbox") return;
+  var k = t.getAttribute("data-k");
+  if(t.checked) paid[k] = true; else delete paid[k];
+  render();
+});
+
+/* ---- persistence: this browser only ---- */
+function save(o){
+  try{
+    localStorage.setItem(STORE, JSON.stringify({
+      v:1, price:el.price.value, down:el.down.value, downMode:downMode, years:el.years.value,
+      freq:el.freq.value, inst:el.inst.value, start:el.start.value, delivery:el.delivery.value,
+      type:el.type.value, rate:el.rate.value, paid:paid
+    }));
+  }catch(e){}
+}
+function load(){
+  var raw = null;
+  try{ raw = localStorage.getItem(STORE); }catch(e){ return false; }
+  if(!raw) return false;
+  var s;
+  try{ s = JSON.parse(raw); }catch(e){ return false; }
+  if(!s || s.v !== 1) return false;
+  if(s.price) el.price.value = s.price;
+  if(s.down) el.down.value = s.down;
+  if(s.years) el.years.value = s.years;
+  if(s.freq) el.freq.value = s.freq;
+  if(s.inst) el.inst.value = s.inst;
+  if(s.start) el.start.value = s.start;
+  if(s.delivery) el.delivery.value = s.delivery;
+  if(s.type) el.type.value = s.type;
+  if(s.rate) el.rate.value = s.rate;
+  if(s.downMode) setMode(s.downMode);
+  if(s.paid && typeof s.paid === "object") paid = s.paid;
+  return true;
+}
+
+/* ---- summary text ---- */
+function summaryText(){
+  if(!current) return "";
+  var o = readInputs();
+  if(o.err) return "";
+  var p = current;
+  var f = FREQ_LABEL[p.freq];
+  var paidSum = 0;
+  if(paid.d) paidSum += p.down;
+  for(var i = 0; i < p.rows.length; i++) if(paid[p.rows[i].i]) paidSum += p.rows[i].amount;
+  var left = p.totalPaid - paidSum;
+  var lastDiff = p.lastInst - p.firstInst > Math.max(1, p.firstInst * 0.01);
+
+  var L = [];
+  L.push("خطة تقسيط — وحدة بـ " + money(p.price));
+  L.push("مقدم " + money(p.down) + " · الباقي " + money(p.rest) + " على " + p.years + " سنة");
+  L.push(p.n + " قسط " + FREQ_WORD[p.freq] + " · القسط " + money(p.firstInst) + (lastDiff ? " (آخر قسط " + money(p.lastInst) + ")" : ""));
+  if(p.type === "inc") L.push("زيادة سنوية " + p.rate + "% · الزيادة في الإجمالي " + money(Math.max(0,p.diff)));
+  if(p.type === "fin") L.push("فايدة سنوية " + p.rate + "% · الفايدة " + money(p.interest));
+  L.push("إجمالي المدفوع لآخر قسط: " + money(p.totalPaid));
+  if(p.byDelivery !== null) L.push("مدفوع لحد التسليم (" + fdate(o.delivery) + "): " + money(p.byDelivery));
+  L.push("أول قسط " + fdate(p.rows[0].date) + " · آخر قسط " + fdate(p.rows[p.rows.length-1].date));
+  L.push("دفعته " + money(paidSum) + " · الباقي " + money(left));
+  L.push("");
+  L.push("محسوبة من الأرقام المكتوبة، مش نصيحة مالية. راجع العقد.");
+  return L.join("\n");
+}
+
+function toast(msg){
+  el.toast.textContent = msg;
+  el.toast.classList.add("on");
+  setTimeout(function(){ el.toast.classList.remove("on"); }, 1800);
+}
+function copyText(txt){
+  if(!txt){ toast("اكتب بيانات الخطة الأول"); return; }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){ toast("الملخص اتنسخ"); }, function(){ legacyCopy(txt); });
+  } else legacyCopy(txt);
+}
+function legacyCopy(txt){
+  var ta = document.createElement("textarea");
+  ta.value = txt; ta.setAttribute("readonly","");
+  ta.style.position = "fixed"; ta.style.top = "-1000px";
+  document.body.appendChild(ta); ta.select();
+  var ok = false;
+  try{ ok = document.execCommand("copy"); }catch(e){}
+  document.body.removeChild(ta);
+  toast(ok ? "الملخص اتنسخ" : "مقدرناش ننسخ — علّم وانسخ بنفسك");
+}
+$("btnCopy").addEventListener("click", function(){ copyText(summaryText()); });
+$("btnShare").addEventListener("click", function(){
+  var txt = summaryText();
+  if(!txt){ toast("اكتب بيانات الخطة الأول"); return; }
+  if(navigator.share){ navigator.share({title:"خطة تقسيط", text:txt}).catch(function(){}); }
+  else copyText(txt);
+});
+$("btnClear").addEventListener("click", function(){
+  if(!confirm("هتمسح الأرقام والعلامات اللي على المتصفح. تكمل؟")) return;
+  paid = {};
+  try{ localStorage.removeItem(STORE); }catch(e){}
+  el.price.value = ""; el.down.value = ""; el.years.value = "7"; el.inst.value = "";
+  el.delivery.value = ""; el.rate.value = ""; el.type.value = "flat";
+  el.start.value = isoToday();
+  setMode("egp"); clearErr();
+  el.outCard.hidden = true; el.schedCard.hidden = true;
+  current = null;
+  toast("اتمسح");
+});
+
+["price","down","years","inst","rate"].forEach(function(id){
+  el[id].addEventListener("input", render);
+  el[id].addEventListener("change", render);
+});
+el.freq.addEventListener("change", render);
+el.start.addEventListener("change", render);
+el.delivery.addEventListener("change", render);
+
+var had = load();
+syncType();
+if(had && el.price.value) render();
+})();
+</script>
+</body>
+</html>
