@@ -34,7 +34,10 @@
   }
   function normCode(v) { return fixDigits(v).replace(/[\s\u200f\u200e\-]/g, '').trim(); }
   function parsePrice(v) {
-    var s = fixDigits(v).replace(/[٫،]/g, '.').replace(/[^\d.]/g, '');
+    var s = fixDigits(v).replace(/[٫،]/g, '.');
+    s = s.replace(/(\d),(\d{1,2})(?!\d)/, '$1.$2');
+    s = s.replace(/,/g, '');
+    s = s.replace(/[^\d.]/g, '');
     if (!s) return NaN;
     var n = parseFloat(s);
     return isFinite(n) ? Math.round(n * 100) / 100 : NaN;
