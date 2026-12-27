@@ -660,6 +660,11 @@
   render();
   netBadge();
   registerSW();
+  try {
+    var q = (location.search || '').toLowerCase();
+    if (q.indexOf('view=products') !== -1) showTab('prod');
+    else if (q.indexOf('view=cart') !== -1) showTab('cart');
+  } catch (e) {}
 
   window.__salty = {
     state: state, handleCode: handleCode, render: render,
