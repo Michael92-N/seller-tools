@@ -1,0 +1,17 @@
+{
+  "name": "سلتي — ماسح الباركود",
+  "short_name": "سلتي",
+  "description": "امسح باركود المنتجات واحسب الإجمالي وانت بتتسوق. كل حاجة على موبايلك.",
+  "start_url": "./scan.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef2ef",
+  "theme_color": "#0b3b32",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    { "src": "scan-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "scan-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
