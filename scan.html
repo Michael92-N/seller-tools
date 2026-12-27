@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>سلتي — ماسح الباركود</title>
+<meta name="theme-color" content="#0b3b32">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="سلتي">
+<meta name="description" content="امسح باركود المنتجات في المحل، اكتب الاسم والسعر أول مرة، وشوف الإجمالي بيتجمع قدامك قبل الكاشير. كل حاجة على موبايلك.">
+<link rel="manifest" href="scan.webmanifest">
+<link rel="icon" href="scan-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="scan-icon.svg">
+<link rel="stylesheet" href="scan.css">
+</head>
+<body>
+
+<header>
+  <div class="hrow">
+    <span class="logo">سلتي</span>
+    <span id="netbadge" class="badge off hidden">بدون نت</span>
+  </div>
+  <div class="totalwrap">
+    <div class="tlabel">الإجمالي</div>
+    <div class="total"><span id="total">0.00</span><span class="cur">ج.م</span></div>
+    <div class="meta"><span id="itemCount">السلة فاضية</span><span class="dot">·</span><span id="pieceCount">0 قطعة</span></div>
+  </div>
+</header>
+
+<main id="viewCart">
+  <div class="actions">
+    <button id="btnScan" class="btn primary big" type="button">📷 امسح باركود</button>
+    <button id="btnManual" class="btn ghost" type="button">إدخال يدوي</button>
+  </div>
+  <ul id="cartList" class="list"></ul>
+  <div id="cartEmpty" class="empty">لسه مفيش حاجة في السلة.<br>امسح أول منتج بالكاميرا واكتب سعره مرة واحدة.</div>
+  <button id="btnClear" class="btn danger hidden" type="button">خلصت الدفع — امسح السلة</button>
+  <div class="foot">كل حاجة محفوظة على موبايلك بس. مفيش حساب، ومفيش حاجة بتطلع من الجهاز.</div>
+</main>
+
+<main id="viewProducts" class="hidden">
+  <input id="search" class="search" type="search" placeholder="دور على منتج بالاسم أو الباركود" autocomplete="off">
+  <ul id="prodList" class="list"></ul>
+  <div id="prodEmpty" class="empty">لسه مفيش منتجات محفوظة.</div>
+</main>
+
+<nav class="tabs">
+  <button id="tabCart" class="tab active" type="button"><span class="ic">🧺</span>السلة</button>
+  <button id="tabProducts" class="tab" type="button"><span class="ic">🏷️</span>منتجاتي</button>
+</nav>
+
+<!-- barcode scanner -->
+<div id="scanUI" class="overlay hidden">
+  <video id="video" playsinline muted autoplay></video>
+  <div class="scanframe"><div class="laser"></div></div>
+  <div class="scanhint" id="scanHint">وجّه الكاميرا ناحية الباركود</div>
+  <div class="scanbar">
+    <button id="btnCancelScan" class="btn dark" type="button">إلغاء</button>
+    <button id="btnScanManual" class="btn light" type="button">إدخال الرقم</button>
+  </div>
+</div>
+
+<!-- shelf photo for OCR -->
+<div id="photoUI" class="overlay hidden">
+  <video id="photoVideo" playsinline muted autoplay></video>
+  <div class="photohead">صوّر السعر واسم المنتج على الرف</div>
+  <div class="photobar">
+    <button id="btnPhotoCancel" class="btn dark" type="button">إلغاء</button>
+    <button id="btnShoot" class="btn shot" type="button">صوّر</button>
+  </div>
+  <div class="ocrstatus" id="ocrStatus">بفتح الكاميرا…</div>
+</div>
+
+<!-- ocr busy -->
+<div id="ocrBusy" class="modal hidden">
+  <div class="sheet small">
+    <h2>بقرأ الصورة…</h2>
+    <p class="hint" id="ocrStatus2">ثواني، بدوّر على السعر واسم المنتج.</p>
+    <div class="spinner"></div>
+  </div>
+</div>
+
+<!-- manual barcode -->
+<div id="manualUI" class="modal hidden">
+  <div class="sheet">
+    <h2>إدخال الباركود</h2>
+    <p class="hint">اكتب الرقم اللي تحت الباركود.</p>
+    <input id="manualInput" inputmode="numeric" autocomplete="off" placeholder="مثال: 6221031001234">
+    <div class="sheetbtns" style="margin-top:14px">
+      <button id="manualOk" class="btn primary" type="button">كمّل</button>
+      <button id="manualCancel" class="btn ghost" type="button">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- product form -->
+<div id="prodUI" class="modal hidden">
+  <div class="sheet">
+    <h2 id="prodTitle">منتج جديد</h2>
+    <p class="hint" id="prodHint">اكتب الاسم والسعر أول مرة بس.</p>
+    <div class="bc" id="prodBc"></div>
+    <button id="btnOcr" class="btn ocr" type="button">📷 اقرأ من صورة الرف</button>
+    <div class="ocrnote hidden" id="ocrNote"></div>
+    <label>اسم المنتج
+      <input id="pName" autocomplete="off" placeholder="مثال: لبن جهينة ١ لتر">
+    </label>
+    <label>السعر (ج.م)
+      <input id="pPrice" inputmode="decimal" autocomplete="off" placeholder="0.00">
+    </label>
+    <div class="sheetbtns">
+      <button id="pSave" class="btn primary" type="button">ضيف للسلة</button>
+      <button id="pCancel" class="btn ghost" type="button">إلغاء</button>
+    </div>
+    <button id="pDelete" class="btn danger hidden" type="button">امسح المنتج من قايمتي</button>
+  </div>
+</div>
+
+<!-- confirm -->
+<div id="confirmUI" class="modal hidden">
+  <div class="sheet">
+    <h2 id="cfTitle">متأكد؟</h2>
+    <p class="hint" id="cfText"></p>
+    <div class="sheetbtns">
+      <button id="cfOk" class="btn primary" type="button">تمام</button>
+      <button id="cfCancel" class="btn ghost" type="button">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<noscript>
+  <div class="empty">التطبيق ده محتاج جافاسكريبت شغالة في المتصفح.</div>
+</noscript>
+
+<script src="scan.js"></script>
+</body>
+</html>
