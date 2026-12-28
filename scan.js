@@ -177,6 +177,7 @@
       : 'اكتب الاسم والسعر أول مرة بس، أو صوّر الرف وأنا أقراهم لك وتعدّلهم.';
     $('#pSave').textContent = mode === 'edit' ? 'حفظ' : 'ضيف للسلة';
     $('#pDelete').classList.toggle('hidden', mode !== 'edit');
+    $('#prodUI').classList.toggle('isnew', mode === 'new');
     $('#ocrNote').classList.add('hidden');
     $('#ocrNote').textContent = '';
     $('#prodUI').classList.remove('hidden');
