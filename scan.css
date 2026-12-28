@@ -152,6 +152,5 @@ main{padding:14px 14px 8px;max-width:620px;margin:0 auto}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* ---------- amber accent: a scanned product that still needs a price ---------- */
-#prodUI.isnew #prodTitle{color:var(--amber-ink)}
 #prodUI.isnew #prodHint{background:var(--amber-tint);color:var(--amber-ink);border:1px solid #EFD6B8;
   border-radius:12px;padding:9px 11px;margin-bottom:12px}
